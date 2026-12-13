@@ -1,8 +1,8 @@
 # Decisions and open points
 
-## Decisions (proposed 2026-12-13; to be confirmed by the owner unless it says so)
+## Decisions (D1, D2 and D5 confirmed by the owner on 2026-12-13; the others are proposals)
 
-- **D1 The Sendspin core becomes its own library: `esp-sendspin-core`** (a new repository, a PlatformIO library, taken by the firmware repositories as a git dependency at a tag:
+- **D1 (confirmed 2026-12-13) The Sendspin core becomes its own library: `esp-sendspin-core`** (a new repository, a PlatformIO library, taken by the firmware repositories as a git dependency at a tag:
   `lib_deps = https://github.com/tobexyz/esp-sendspin-core.git#v0.1.0`; no submodule, no registry). It is extracted **with its history** from `lib/sendspin_core` of
   esp-musicvisualizer (`git subtree split` / `git filter-repo`), first **unchanged** with its host tests and the Python interoperability tests, so that the visualizer can switch to it
   and the firmware of the visualizer that runs on the owner's board is checked again before anything else changes. Then the session is changed so that the **roles are plug-ins**
@@ -15,9 +15,9 @@
   directory of this repository gets a copy of the board's JSON. Decide when the first build is tried (task 2).
 - **D4 The DAC driver**: start with the yellobyte library for the TLV320DAC3101 (MIT) behind the `Board` interface to get sound early; replace it with a small own register sequence
   behind an `I2cBus` interface (testable on a computer) if the library is in the way (clocks from BCLK without MCLK, the volume curve, the headphone and speaker switching, or the size).
-- **D5 Who may play to the device**: first version, no pairing; a switch *Allow unpaired servers*, **default on** for the first versions (the device is for a home network, like the
-  visualizer; it can be switched off but then nothing can play, because pairing is not there yet). Pairing (PSK, code) is the next step after sound and sync work (task 10). *To be
-  confirmed: default on or off.*
+- **D5 (confirmed 2026-12-13) Who may play to the device**: the first version has no pairing; the device has a switch *Allow unpaired servers*, **default on** for the first versions (the device is
+  for a home network, like the visualizer; it can be switched off but then nothing can play, because pairing is not there yet). This is the setting of the ESP device only: the default of the
+  corresponding setting in YAACC is **not changed** (owner). Pairing (PSK, code) is the next step after sound and sync work (task 10).
 - **D6 Codecs**: PCM first. FLAC next (a public-domain decoder such as `dr_flac`, or `foxen-flac`; the ESP32-S3 has the CPU; the decoded blocks go through the same sync controller), then
   Opus (a library for the ESP32; the patent note of the specification applies). 24 bit PCM after that.
 - **D7 The sync controller is pure C++**, independent of the I2S driver, fed with (local time of a block's first sample, samples) and the time filter; the glue only provides the
@@ -27,8 +27,9 @@
 
 ## Open points
 
-- **O1 Which variant of the board** (N16R8 with octal PSRAM, or N8R2 with quad PSRAM): the PlatformIO memory type differs (`qio_opi` for 8 MB and more) and a wrong one does not boot. The
-  firmware needs one environment per variant (`yb_esp32s3_dac_n16r8`, `..._n8r2`). *Ask the owner.*
+- **O1 (answered 2026-12-13) The variant of the board is the N16R8** (16 MB flash, 8 MB octal PSRAM): `board_build.arduino.memory_type = qio_opi`, 16 MB partitions (`default_16MB.csv`),
+  flash size 16 MB, USB CDC on boot disabled. The first PlatformIO environment is `yb_esp32s3_dac_n16r8`; an N8R2 environment (quad PSRAM, 8 MB flash, a ring buffer of at most 1 MiB) is
+  added only if somebody needs it. With 8 MB of PSRAM the ring buffer can be larger than 1 MiB (for example 4 MiB, about 20 s at 48 kHz); the size is a setting of the board file.
 - **O2 The DAC's reset and amplifier-enable pins** are not named in the README text; read the schematic (`doc/` of the board repository) and the pin picture.
 - **O3 The DAC's sample rates and the headphone and speaker routing registers**: the TLV320DAC3101 data sheet is in the board repository's `doc/`; check that 44100 and 48000 Hz with a
   clock only from BCLK (no MCLK) are possible (the PLL).
