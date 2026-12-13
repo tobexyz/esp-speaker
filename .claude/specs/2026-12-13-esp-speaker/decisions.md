@@ -59,3 +59,16 @@ The first firmware build failed because `esp-sendspin-core/src/base64.h` hid the
 ## D12 (2026-12-14): the DAC reset pin is GPIO21 (answers open point O2)
 
 First test on the board: "Failed to initialize I2C interface!" - the DAC did not answer on I2C. The variant `yb_esp32s3_dac` of the Arduino core defines `TLV_RESET = 21` (solder bridge, closed by default) and `TLV_INT = 48` (bridge open by default); the example of the DAC library pulses the reset pin before the start. The board file now does the same (low 10 ms, high 20 ms), then probes the address 0x18 and says what it found.
+
+## D13 (2026-12-14): how the output time of a block is known
+
+The audio task writes blocks of 240 frames, the size of one DMA buffer (6 buffers, 30 ms). The `on_sent` event of the DMA counts the buffers that were sent and says when the last one was. The first block
+that is written waits for the first buffer that was sent, and every further one for the next: a block that was just written leaves after the 5 buffers queued before it. So its first frame is frame
+`(sent + 5) * 240` of the stream of the DMA (the zeros before our first block included), with `sent` read when the write returned. A task that comes late reads a larger count, never a smaller one, so the
+smallest estimate of the last 24 blocks is the true position (an underrun moves it up, and it is found again after 24 blocks). The time of frame 0 is the event time minus the frames sent, smoothed (1/16).
+The time of a block is that plus its position. The event is the end of the DMA transfer into the I2S FIFO, which is a little before the DAC: that constant, the DAC filter delay and the amplifier are what
+`output_delay_ms` is for, and the real error has to be measured (O5).
+
+The network task publishes the offset of the server's clock; the audio task adds it and the output delay and gives the server time to the sync controller. Volume, mute and the delay are settings (NVS): a
+command of the server changes the settings, a change on the web page is told to the server with `client/state`. `WiFi.setSleep(false)`: the modem sleep delays packets by up to 100 ms.
+Open: every volume command writes NVS (a server that ramps the volume writes a lot): persist after a pause.

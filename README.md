@@ -3,8 +3,8 @@
 A Sendspin **speaker** (the `player` role) on an ESP32: it receives the audio of a Sendspin server (YAACC, Music Assistant and others) over Wi-Fi and plays it in sync
 with the other speakers of the group.
 
-> **Status.** Work in progress. The device starts, opens a setup network with a captive portal, has a web UI and plays a test tone through the DAC. It does **not** receive music yet
-> (the Sendspin connection comes next). Nothing has been tried on a real board yet. See `.claude/specs/2026-12-13-esp-speaker/`.
+> **Status.** Work in progress. The device starts, opens a setup network with a captive portal, has a web UI, plays a test tone and has the Sendspin player (PCM, 48 and 44.1 kHz) with
+> the synchronisation. The test tone is verified on a real board (headphone jack); the receiving of music is **not yet tried on a real board**. See `.claude/specs/2026-12-13-esp-speaker/`.
 
 ## Build and flash
 
@@ -21,10 +21,16 @@ pio run -t upload     # flash over USB-C (if the board does not enter the boot m
 
 1. The device opens the open Wi-Fi network `Speaker-XXXX`; a phone or computer that joins it opens the setup page by itself (captive portal), otherwise browse to `http://192.168.4.1/`.
 2. **Wi-Fi** tab: choose your network and save; the device restarts and joins it. It is reachable at `http://sendspin-speaker.local/` (or the name you gave it).
-3. **Audio** tab: choose the output (loudspeakers, headphones or line out), set the volume, press a test tone button. The left button must sound on the left speaker.
+3. **Audio** tab: choose the output (headphones are the default; loudspeakers or line out), set the volume, press a test tone button. The left button must sound on the left speaker.
 4. **System** tab: name, a web password (user `admin`), firmware update (`.bin`). Holding the BOOT button for 10 seconds erases the settings and the network.
 
 The web page has the same layout and style as that of esp-musicvisualizer.
+
+## Playing music
+
+The device announces itself as `_sendspin._tcp` (port 8928, path `/sendspin`) and a Sendspin server (YAACC: *Receivers*, it is found by itself) connects to it. The first version has no
+pairing: any server on the network may use it (switch **Allow any server** off in the System tab to refuse all). The **Status** tab shows the connection and the synchronisation (queued audio,
+the error in milliseconds, corrections, underruns). Only PCM is supported so far; the server converts what it plays.
 
 ## Tests
 
