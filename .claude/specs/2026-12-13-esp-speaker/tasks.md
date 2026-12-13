@@ -1,7 +1,7 @@
 # Tasks (all open; the spec is a plan, owner, 2026-12-13)
 
-- [ ] 1. Decide D1 (the core library), D5 (unpaired default), O1 (which board variant). Owner.
-- [ ] 2. Platform check: build an empty firmware for the YB-ESP32-S3-DAC with PlatformIO (D3), run it on the board (serial output over the USB-C), find the DAC on I2C (0x18).
+- [x] 1. Decide D1 (the core library), D5 (unpaired default), O1 (which board variant). **Done 2026-12-13: D1 yes, D5 default on without pairing, N16R8.**
+- [ ] 2. Platform check: build an empty firmware for the YB-ESP32-S3-DAC (N16R8) with PlatformIO (D3), run it on the board (serial output over the USB-C), find the DAC on I2C (0x18).
 - [ ] 3. **`esp-sendspin-core`** (D1): create the repository, extract `lib/sendspin_core` with its history, move the host tests and the Python interoperability tests, CI (computer tests);
       esp-musicvisualizer takes it by tag; its CI green and **the visualizer checked again on the owner's board**. Then: the roles as plug-ins, the visualizer role as a module.
 - [ ] 4. The player role in the core (host tests first): the hello and support object, the state, the commands, the audio chunk parsing, the buffer accounting, stream start/clear/end.

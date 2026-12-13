@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Module | ESP32-S3-WROOM-1, variants **N16R8** (16 MB flash, 8 MB PSRAM, octal) and **N8R2** (8 MB flash, 2 MB PSRAM, quad). Which one the owner has: open point O1. |
+| Module | ESP32-S3-WROOM-1, variants **N16R8** (16 MB flash, 8 MB PSRAM, octal) and **N8R2** (8 MB flash, 2 MB PSRAM, quad). **The owner has the N16R8** (O1). |
 | DAC | Texas Instruments **TLV320DAC3101**, stereo, with a class-D speaker amplifier (2 x 1.3 W into 8 ohm) and a headphone driver (2 x 65 mW into 16 ohm); a 3.5 mm jack (headphone, headset, or line out of 10 kohm). |
 | DAC control | I2C, address **0x18**, **SDA = GPIO8, SCL = GPIO9**. Reset and amplifier enable pins: not named in the README (O2). |
 | DAC audio (I2S) | **MCLK = GPIO4** (optional, only with a closed solder bridge), **BCLK = GPIO5, LRCLK/WS = GPIO6, DIN = GPIO7**. GPIO5, 6 and 7 are on solder pads, not on pins; that does not matter for firmware. |
@@ -60,7 +60,7 @@ register sequence behind an `I2cBus` interface (tested against the expected writ
 ### Audio and sync
 
 - **Hello**: `player@v1` only; `player@v1_support`: `supported_formats` = PCM 16 bit stereo 48000, then 44100; `buffer_capacity` = the size of the ring buffer in PSRAM (1 MiB first, about
-  5 s at 48 kHz; the N8R2 has only 2 MB of PSRAM, so 1 MiB is the maximum there). `client/state`: `volume`, `muted`, `output_delay_ms`, `required_lead_time_ms`
+  5 s at 48 kHz; the owner's N16R8 has 8 MB of PSRAM, so more is possible: the size is a constant of the board file; the N8R2 has only 2 MB, 1 MiB at most). `client/state`: `volume`, `muted`, `output_delay_ms`, `required_lead_time_ms`
   (the DMA depth and the DAC latency, a few tens of ms, measured on the board), `min_buffer_ms` (from the arrival delays of the chunks, the specification's method), `supported_commands` =
   `volume`, `mute`, `set_output_delay`.
 - **Time**: the existing time filter (the `client/time` bursts and the estimate of the offset). The server timestamp of a chunk, minus `output_delay_ms`, is translated to the local clock.
