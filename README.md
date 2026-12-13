@@ -1,10 +1,10 @@
 # esp-speaker
 
-A Sendspin **speaker** (the `player` role) on an ESP32: it receives the audio of a Sendspin server (YAACC, Music Assistant and others) over Wi-Fi and plays it in sync
+A **speaker for Sendspin** (the `player` role) on an ESP32: it receives the audio of a Sendspin server (YAACC, Music Assistant and others) over Wi-Fi and plays it in sync
 with the other speakers of the group.
 
-> **Status.** Work in progress. The device starts, opens a setup network with a captive portal, has a web UI, plays a test tone and has the Sendspin player (PCM, 48 and 44.1 kHz) with
-> the synchronisation. The test tone is verified on a real board (headphone jack); the receiving of music is **not yet tried on a real board**. See `.claude/specs/2026-12-13-esp-speaker/`.
+> **Status.** Works on the YB-ESP32-S3-DAC (N16R8): setup over the captive portal, web UI, test tone, and receiving music (PCM and FLAC, 48 and 44.1 kHz) with the synchronisation;
+> tried with tracks from YAACC on two devices. The accuracy of the synchronisation has not been measured yet, and the board is the only one supported. See `.claude/specs/2026-12-13-esp-speaker/`.
 
 ## Build and flash
 
@@ -20,7 +20,7 @@ pio run -t upload     # flash over USB-C (if the board does not enter the boot m
 ## First start
 
 1. The device opens the open Wi-Fi network `Speaker-XXXX`; a phone or computer that joins it opens the setup page by itself (captive portal), otherwise browse to `http://192.168.4.1/`.
-2. **Wi-Fi** tab: choose your network and save; the device restarts and joins it. It is reachable at `http://sendspin-speaker.local/` (or the name you gave it).
+2. **Wi-Fi** tab: choose your network and save; the device restarts and joins it. It is reachable at `http://esp-speaker.local/` (or the name you gave it).
 3. **Audio** tab: choose the output (headphones are the default; loudspeakers or line out), set the volume, press a test tone button. The left button must sound on the left speaker.
 4. **System** tab: name, a web password (user `admin`), firmware update (`.bin`). Holding the BOOT button for 10 seconds erases the settings and the network.
 
@@ -43,7 +43,20 @@ cmake -S . -B build && cmake --build build && ctest --test-dir build --output-on
 The first board is the [YB-ESP32-S3-DAC](https://github.com/yellobyte/YB-ESP32-S3-DAC) (ESP32-S3 with a TLV320DAC3101 stereo DAC, a class-D speaker amplifier and a
 headphone output). Other boards are meant to be supported later; the board is behind a small interface.
 
-Sister project: [esp-musicvisualizer](https://github.com/tobexyz/esp-musicvisualizer), the Sendspin visualizer for an LED strip.
+Sister project: [esp-musicvisualizer](https://github.com/tobexyz/esp-musicvisualizer), a visualizer for Sendspin on an LED strip.
+
+## Wi-Fi: several access points
+
+With several access points of the same network name the device joins the strongest one. While it is connected with a weak signal (below -65 dBm) it looks once a minute for another
+access point of the network that is at least 8 dB stronger and moves to it; it never moves while music is playing. This made the stream much more stable on a weak link.
+
+## Trademarks
+
+Sendspin is a trademark of the Open Home Foundation. This project is independent: it is not affiliated with, endorsed by or certified by the Open Home Foundation. It implements the open
+Sendspin protocol and names it to say what it is compatible with (see the [trademark policy](https://github.com/Sendspin/spec/blob/main/TRADEMARKS.md)); the identifiers of the protocol such as the
+mDNS type `_sendspin._tcp` are part of the protocol. The default name of the device is not a Sendspin name on purpose. ESP32 is a trademark of Espressif Systems, Arduino of its owner, Adafruit of Adafruit Industries, TLV320 of Texas Instruments, Wi-Fi of the Wi-Fi Alliance. All other names are the property of their owners.
+
+The libraries that the firmware contains and their licenses are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## License
 

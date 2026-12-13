@@ -8,7 +8,7 @@ namespace spk {
 
 struct Settings {
     // the device
-    std::string deviceName = "Sendspin Speaker";
+    std::string deviceName = "ESP Speaker";
     std::string webPassword;  // empty: the web UI is open (the user name is "admin")
     bool allowUnpaired = true;
 

@@ -101,6 +101,7 @@ void serve(WiFiClient client) {
             spk::Settings settings = state::settings();
             sp::SessionConfig cfg;
             cfg.name = settings.deviceName;
+            cfg.productName = "esp-speaker";
             cfg.softwareVersion = FW_VERSION;
             memcpy(cfg.staticPrivate, gPrivate, 32);
             memcpy(cfg.staticPublic, gPublic, 32);

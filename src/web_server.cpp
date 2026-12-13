@@ -29,7 +29,7 @@ bool authorized() {
     std::string pw = state::settings().webPassword;
     if (pw.empty()) return true;
     if (server.authenticate("admin", pw.c_str())) return true;
-    server.requestAuthentication(BASIC_AUTH, "Sendspin Speaker");
+    server.requestAuthentication(BASIC_AUTH, "ESP Speaker");
     return false;
 }
 

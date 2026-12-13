@@ -1,4 +1,4 @@
-// esp-speaker: a Sendspin speaker on an ESP32-S3 with a DAC.
+// esp-speaker: a speaker for Sendspin on an ESP32-S3 with a DAC.
 #include <Arduino.h>
 
 #include "audio_out.h"

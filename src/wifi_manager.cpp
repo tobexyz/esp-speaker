@@ -39,7 +39,7 @@ String makeHostname(const std::string& name) {
     }
     while (h.startsWith("-")) h.remove(0, 1);
     while (h.endsWith("-")) h.remove(h.length() - 1);
-    if (h.length() == 0) h = "sendspin-speaker";
+    if (h.length() == 0) h = "esp-speaker";
     return h;
 }
 

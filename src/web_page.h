@@ -4,7 +4,7 @@
 
 static const char INDEX_HTML[] PROGMEM = R"HTML(<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sendspin Speaker</title>
+<title>ESP Speaker</title>
 <style>
 :root{color-scheme:light dark;--bg:#f4f5f7;--card:#fff;--fg:#1c1e22;--mut:#6a7079;--acc:#2d6cdf;--bd:#d9dce1;--ok:#1a9a5b;--bad:#d2402f}
 @media(prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1d2026;--fg:#e6e8ec;--mut:#98a0ab;--acc:#6b9bff;--bd:#2f343c;--ok:#3ccf88;--bad:#ff6b5a}}
@@ -24,7 +24,7 @@ button.b{background:var(--acc);color:#fff;border:0;border-radius:6px;padding:8px
 .net{display:flex;justify-content:space-between;padding:9px 4px;border-bottom:1px solid var(--bd);cursor:pointer}.net:hover{background:var(--bg)}
 .msg{margin:8px 0;color:var(--mut)}.msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}small{color:var(--mut)}
 </style></head><body>
-<header><h1 id="title">Sendspin Speaker</h1><span id="conn"><span class="dot" id="dot"></span><span id="connText">…</span></span></header>
+<header><h1 id="title">ESP Speaker</h1><span id="conn"><span class="dot" id="dot"></span><span id="connText">…</span></span></header>
 <nav id="nav"><button data-t="status" class="on">Status</button><button data-t="audio">Audio</button><button data-t="wifi">Wi-Fi</button><button data-t="system">System</button></nav>
 <main>
 <section id="status" class="on">
