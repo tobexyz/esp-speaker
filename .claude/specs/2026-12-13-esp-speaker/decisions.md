@@ -25,7 +25,7 @@
 - **D8 The output delay** (`output_delay_ms`) is the owner's setting (the speaker's own delay, wireless speakers on the line output and so on) and is also changed by the server's
   `set_output_delay`; the delay of the DMA and of the DAC is not part of it, the device knows it itself and reports it as `required_lead_time_ms`.
 
-- **D9 (2026-12-14) What was built in the core** (`esp-sendspin-core`, now on `main`): the roles are plug-ins of the session (`Role`, `RoleContext`; the visualizer is `VisualizerRole`); the player is
+- **D9 (2026-12-14) What was built in the core** (`esp-sendspin-core`, v1.0.0): the roles are plug-ins of the session (`Role`, `RoleContext`; the visualizer is `VisualizerRole`); the player is
   `PlayerRole` with a `PlayerSink` for the audio side of the device; the sync controller is `SyncController` with a `PcmRing` in memory that the device provides (PSRAM). The device calls
   `render(out, frames, serverTimeOfFirstFrame)` for every block of the DMA: the server time of its first frame is the local time it leaves the DAC, mapped by the time filter, **plus** the
   output delay (the glue computes it; the controller knows no clocks). Corrections: a tolerance of 300 us, then one frame at a time is inserted or dropped as a **slight change of speed over a window of 64
@@ -76,7 +76,7 @@ Open: every volume command writes NVS (a server that ramps the volume writes a l
 ## D14 (2026-12-14): FLAC
 
 After the move to a better access point the stream was stable, but the weak link was the cause of the cut connections (the server aborts a write that is stuck for a second), so less data helps. FLAC is decoded in the
-role of the core (`flac.*`, on `main`, RFC 9639: constant, verbatim, fixed and LPC subframes, both Rice methods, wasted bits, all channel assignments, both CRCs; 16 bit, one or two channels, blocks up to
+role of the core (`flac.*`, v1.0.0, RFC 9639: constant, verbatim, fixed and LPC subframes, both Rice methods, wasted bits, all channel assignments, both CRCs; 16 bit, one or two channels, blocks up to
 8192) into PCM for the sink, so that the sink, the ring and the sync controller stay as they were. Tested against streams of ffmpeg (11 variants, compared by CRC with what ffmpeg decodes) and the real
 `FlacEncoder` of YAACC (24 chunks, two rates). The speaker offers FLAC before PCM. A chunk that does not decode is dropped (counted, logged), the connection goes on.
 The buffer capacity that is announced stays 1 MiB (the server counts the bytes as they are sent); the ring of decoded audio is 3 MiB (16 s), because FLAC is about half the size and very quiet audio much less.
