@@ -2,6 +2,7 @@
 
 #include <esp_heap_caps.h>
 
+#include "event_log.h"
 #include "state.h"
 
 namespace {
@@ -26,12 +27,20 @@ SpeakerSink::SpeakerSink() {
 }
 
 bool SpeakerSink::start(const sp::PcmFormat& format) {
-    if (ctrl_ == nullptr || format.channels != 2 || format.bitDepth != 16) return false;
-    if (format.sampleRate != 44100 && format.sampleRate != 48000) return false;
-    if (format.sampleRate != audio_out::sampleRate() && !audio_out::setRate(format.sampleRate)) return false;
+    if (ctrl_ == nullptr || format.channels != 2 || format.bitDepth != 16 || (format.sampleRate != 44100 && format.sampleRate != 48000)) {
+        event_log::add("stream refused: %d Hz, %d channels, %d bit", format.sampleRate, format.channels, format.bitDepth);
+        return false;
+    }
+    if (format.sampleRate != audio_out::sampleRate()) {
+        uint32_t t = millis();
+        bool ok = audio_out::setRate(format.sampleRate);
+        event_log::add("switch to %d Hz: %s (%lu ms)", format.sampleRate, ok ? "ok" : "failed", (unsigned long)(millis() - t));
+        if (!ok) return false;
+    }
     state::Guard g(mutex_);
     ctrl_->begin(format);
     rate_ = format.sampleRate;
+    event_log::add("stream start %d Hz, %d channels, %d bit", format.sampleRate, format.channels, format.bitDepth);
     return true;
 }
 
@@ -44,12 +53,14 @@ bool SpeakerSink::chunk(int64_t ts, const uint8_t* pcm, size_t len) {
 
 void SpeakerSink::clear(bool hasFrom, int64_t from) {
     if (ctrl_ == nullptr) return;
+    event_log::add("stream clear%s", hasFrom ? " from a time" : "");
     state::Guard g(mutex_);
     ctrl_->clear(hasFrom, from);
 }
 
 void SpeakerSink::end() {
     if (ctrl_ == nullptr) return;
+    event_log::add("stream end");
     state::Guard g(mutex_);
     ctrl_->end();
 }

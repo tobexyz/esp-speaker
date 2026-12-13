@@ -5,6 +5,7 @@
 #include <esp_timer.h>
 
 #include "audio_out.h"
+#include "event_log.h"
 #include "role_player.h"
 #include "session.h"
 #include "sp_base64.h"
@@ -21,6 +22,7 @@ uint8_t gPrivate[32];
 uint8_t gPublic[32];
 std::string gClientId;
 WiFiServer gServer(kPort);
+std::string gLastClose;  // why the last connection ended: kept over the connections
 SpeakerSink* gSink = nullptr;
 
 class Hooks : public sp::SessionHooks {
@@ -85,13 +87,16 @@ void serve(WiFiClient client) {
     link.connected = true;
     link.phase = "handshaking";
     link.clientId = gClientId;
+    link.lastClose = gLastClose;
     state::publishLink(link);
+    event_log::add("connection from %s", client.remoteIP().toString().c_str());
 
     std::string request, rest;
     Hooks hooks(client);
     if (readRequest(client, request, rest)) {
         sp::WsAccept accepted = sp::wsAccept(request, kPath);
         hooks.writeRaw(std::vector<uint8_t>(accepted.response.begin(), accepted.response.end()));
+        event_log::add("WebSocket %s", accepted.ok ? "accepted" : "refused");
         if (accepted.ok) {
             spk::Settings settings = state::settings();
             sp::SessionConfig cfg;
@@ -115,14 +120,17 @@ void serve(WiFiClient client) {
             if (!rest.empty()) reader.feed((const uint8_t*)rest.data(), rest.size());
             uint32_t lastPublish = 0;
             bool ended = false;
+            std::string lastPhase;
+            bool lastStreaming = false, lastPlayback = false;
+            uint32_t lastUnderruns = 0, lastResyncs = 0;
             while (!ended && client.connected() && !hooks.failed()) {
                 int avail = client.available();
                 if (avail > 0) {
-                    uint8_t buf[1024];
+                    uint8_t buf[2048];
                     int n = client.read(buf, avail < (int)sizeof(buf) ? avail : (int)sizeof(buf));
                     if (n > 0) reader.feed(buf, (size_t)n);
                 } else {
-                    delay(4);
+                    delay(1);
                 }
                 while (!ended) {
                     sp::WsReader::Event e = reader.next();
@@ -177,6 +185,21 @@ void serve(WiFiClient client) {
                     link.resyncs = snap.stats.resyncs;
                     link.underruns = snap.stats.underruns;
                     link.lateDropped = snap.stats.lateDropped;
+                    if (link.phase != lastPhase) {
+                        lastPhase = link.phase;
+                        event_log::add("phase: %s%s%s", link.phase.c_str(), link.server.empty() ? "" : ", server ", link.server.c_str());
+                    }
+                    if (link.streaming != lastStreaming || link.playback != lastPlayback) {
+                        lastStreaming = link.streaming;
+                        lastPlayback = link.playback;
+                        event_log::add("playback %s, stream %s", link.playback ? "on" : "off", link.streaming ? "on" : "off");
+                    }
+                    if (link.underruns != lastUnderruns || link.resyncs != lastResyncs) {
+                        lastUnderruns = link.underruns;
+                        lastResyncs = link.resyncs;
+                        event_log::add("underruns %lu, resyncs %lu, late frames dropped %lu, queued %d ms", (unsigned long)link.underruns, (unsigned long)link.resyncs,
+                                       (unsigned long)link.lateDropped, link.queuedMs);
+                    }
                     link.offsetUs = session.hasClock() ? -session.localTimeOfServer(0) : 0;
                     link.aheadMs = session.hasClock() && gSink->lastChunkTimestamp() != 0 ? (gSink->lastChunkTimestamp() - session.serverNowMicros()) / 1000 : 0;
                     state::publishLink(link);
@@ -196,10 +219,14 @@ void serve(WiFiClient client) {
             } else {
                 link.lastClose = "closed by the server";
             }
+            gLastClose = link.lastClose;
+            event_log::add("connection ended: %s", link.lastClose.c_str());
             session.onDisconnected();
             gSink->end();
             gSink->setClock(false, 0);
         }
+    } else {
+        event_log::add("no WebSocket request");
     }
     client.stop();
     link.connected = false;

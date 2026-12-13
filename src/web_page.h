@@ -32,6 +32,7 @@ button.b{background:var(--acc);color:#fff;border:0;border-radius:6px;padding:8px
  <div class="card"><h2>Synchronisation</h2><div id="syn"></div></div>
  <div class="card"><h2>Audio</h2><div id="aud"></div></div>
  <div class="card"><h2>Device</h2><div id="dev"></div></div>
+ <div class="card"><h2>Log</h2><pre id="log" style="margin:0;white-space:pre-wrap;font-size:12px;color:var(--mut)"></pre></div>
 </section>
 <section id="audio">
  <div class="card"><h2>Sound</h2>
@@ -101,6 +102,7 @@ async function status(){try{const s=await jget('/api/status');const a=s.audio;
  kv('syn',[['Output',y.playing?'in sync':'quiet'],['Sample rate',y.rate?y.rate+' Hz':'–'],['Queued',y.queuedMs+' ms'],['Error',(y.errorUs/1000).toFixed(2)+' ms'],['Corrections (frames added / dropped)',y.softInserted+' / '+y.softDropped],['Resynchronisations',y.resyncs],['Underruns',y.underruns],['Late frames dropped',y.lateDropped],['Server clock minus local',(y.offsetUs/1e6).toFixed(3)+' s'],['Last chunk ahead of server time',y.aheadMs+' ms']]);
  kv('aud',[['DAC',a.ready?'running':(a.error||'not started')],['Board',a.board],['Output',a.output==='speaker'?'loudspeakers':a.output==='headphone'?'headphones':'line out'],['Volume',a.muted?a.volume+' % (muted)':a.volume+' %'],['Sample rate',a.rate+' Hz'],['Blocks sent to I2S',a.blocks],['DMA events',a.dmaEvents],['Block lead / position',a.leadMs+' ms / '+a.position+' frames'],['Test tones started',a.tones],['DAC registers',a.diag||'–']]);
  kv('dev',[['Name',s.name],['Firmware',s.fw],['Network',s.wifi.ssid?s.wifi.ssid+' ('+s.wifi.rssi+' dBm)':(s.wifi.ap?'setup network '+s.wifi.ap:'–')],['Address',s.wifi.ip],['Host name',s.wifi.host+'.local'],['Free memory',s.heap+' bytes'],['Free PSRAM',s.psram+' bytes'],['Uptime',Math.floor(s.uptime/60)+' min']]);
+ $('log').textContent=(s.log||[]).slice().reverse().join('\n');
  $('wnow').textContent=s.wifi.ssid?'Connected to '+s.wifi.ssid:(s.wifi.ap?'Not connected. Setup network: '+s.wifi.ap:'Not connected');$('hostline').textContent=s.wifi.host+'.local'}catch(e){$('connText').textContent='no answer'}}
 jget('/api/settings').then(fill);status();setInterval(status,2000);
 </script></body></html>)HTML";

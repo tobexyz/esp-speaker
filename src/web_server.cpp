@@ -8,6 +8,7 @@
 #include "json.h"
 #include "audio_out.h"
 #include "board.h"
+#include "event_log.h"
 #include "sendspin_server.h"
 #include "state.h"
 #include "store.h"
@@ -136,6 +137,9 @@ void handleStatus() {
     y.set("aheadMs", sp::Json::integer(l.aheadMs));
     y.set("lateDropped", sp::Json::integer((int64_t)l.lateDropped));
     j.set("sync", y);
+    sp::Json log = sp::Json::array();
+    for (const std::string& line : event_log::lines()) log.push(sp::Json::string(line));
+    j.set("log", log);
     sendJson(200, j);
 }
 

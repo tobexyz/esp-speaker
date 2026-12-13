@@ -3,6 +3,7 @@
 
 #include "audio_out.h"
 #include "board.h"
+#include "event_log.h"
 #include "state.h"
 #include "web_server.h"
 #include "wifi_manager.h"
@@ -12,6 +13,7 @@ void setup() {
     delay(100);
     Serial.println();
     Serial.println("esp-speaker " FW_VERSION " on " + String(board::current().name()));
+    event_log::begin();
     state::init();
     audio_out::begin();
     wifi_manager::begin();
