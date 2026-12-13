@@ -25,6 +25,15 @@
 - **D8 The output delay** (`output_delay_ms`) is the owner's setting (the speaker's own delay, wireless speakers on the line output and so on) and is also changed by the server's
   `set_output_delay`; the delay of the DMA and of the DAC is not part of it, the device knows it itself and reports it as `required_lead_time_ms`.
 
+- **D9 (2026-12-14) What was built in the core** (`esp-sendspin-core`, branch `feat/roles-and-player`): the roles are plug-ins of the session (`Role`, `RoleContext`; the visualizer is `VisualizerRole`); the player is
+  `PlayerRole` with a `PlayerSink` for the audio side of the device; the sync controller is `SyncController` with a `PcmRing` in memory that the device provides (PSRAM). The device calls
+  `render(out, frames, serverTimeOfFirstFrame)` for every block of the DMA: the server time of its first frame is the local time it leaves the DAC, mapped by the time filter, **plus** the
+  output delay (the glue computes it; the controller knows no clocks). Corrections: a tolerance of 300 us, then one frame at a time is inserted or dropped as a **slight change of speed over a window of 64
+  frames by linear interpolation** (a bare drop or duplicate of a frame clicks: tested with a sine), at most 0.5 % speed, a one-shot resynchronization above 20 ms. In simulation (a simulated DAC asking for
+  blocks of 256 frames, clocks that drift by +-30 to 300 ppm) the error stays within 0.5 ms after the first 10 s.
+- **D10 `min_buffer_ms` is measured**: the upper tail (99th percentile) of the arrival delay of the last 500 chunks, a look every 50 chunks, three looks in a row for a change (debounced, as the specification
+  says); `required_lead_time_ms` is the device's value (O7).
+
 ## Open points
 
 - **O1 (answered 2026-12-13) The variant of the board is the N16R8** (16 MB flash, 8 MB octal PSRAM): `board_build.arduino.memory_type = qio_opi`, 16 MB partitions (`default_16MB.csv`),
@@ -38,4 +47,7 @@
   recording; a logic analyser on the I2S lines of two devices would be exact (the I2S frame clock of two ESP32 compared). Decide when the hardware test is reached.
 - **O6 Multiple servers at the same time** (the specification's rules for several servers, activities and `another_server`): the visualizer takes one server at a time; the speaker needs
   the same first version (the second connection is turned away) and later the arbitration that YAACC's player has (`PlayerArbiter`).
+- **O8 The time filter** of the core estimates only the offset of the server's clock (the best round trip of every burst, smoothed), no drift. The simulation of the sync controller assumes a perfect clock
+  estimate; on real hardware the offset noise (the round trip asymmetry of Wi-Fi) limits the sync more than the controller does. The specification's time filter is a Kalman filter with a drift term; if the
+  hardware test shows an error above 1 ms, the filter is the next thing to improve (in the core, with host tests).
 - **O7 Latency of the first start**: `required_lead_time_ms` has to be measured on the board (the DMA depth and the DAC); start with a measured guess and tell the real number in `client/state`.

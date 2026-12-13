@@ -2,10 +2,10 @@
 
 - [x] 1. Decide D1 (the core library), D5 (unpaired default), O1 (which board variant). **Done 2026-12-13: D1 yes, D5 default on without pairing, N16R8.**
 - [ ] 2. Platform check: build an empty firmware for the YB-ESP32-S3-DAC (N16R8) with PlatformIO (D3), run it on the board (serial output over the USB-C), find the DAC on I2C (0x18).
-- [ ] 3. **`esp-sendspin-core`** (D1): create the repository, extract `lib/sendspin_core` with its history, move the host tests and the Python interoperability tests, CI (computer tests);
+- [~] 3. **`esp-sendspin-core`** (D1) *(repository created and the current state copied 2026-12-13, branch `feat/initial-core`, CI green; the roles are plug-ins on `feat/roles-and-player`; the visualizer's switch to the library is still to do)* : create the repository, extract `lib/sendspin_core` with its history, move the host tests and the Python interoperability tests, CI (computer tests);
       esp-musicvisualizer takes it by tag; its CI green and **the visualizer checked again on the owner's board**. Then: the roles as plug-ins, the visualizer role as a module.
-- [ ] 4. The player role in the core (host tests first): the hello and support object, the state, the commands, the audio chunk parsing, the buffer accounting, stream start/clear/end.
-- [ ] 5. The sync controller (D7), pure, host tests with simulated clocks, drift and steps.
+- [x] 4. **Done 2026-12-14 (`esp-sendspin-core`, branch `feat/roles-and-player`, `role_player.*`, 87 host tests):** The player role in the core (host tests first): the hello and support object, the state, the commands, the audio chunk parsing, the buffer accounting, stream start/clear/end.
+- [x] 5. **Done 2026-12-14 (`sync.*`, 98 host tests):** The sync controller (D7), pure, host tests with simulated clocks, drift and steps.
 - [ ] 6. The board interface and the YB-ESP32-S3-DAC (D4): DAC start, a test tone through I2S on the speaker and the headphone (the first sound), volume and mute.
 - [ ] 7. Firmware glue: the Wi-Fi manager with the captive portal, the web server and page (name, output delay, volume, the unpaired switch), NVS, the mDNS announcement, the network task, the
       audio task with the ring buffer in PSRAM and the I2S driver with the `on_sent` timestamps.
