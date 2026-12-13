@@ -6,9 +6,11 @@
       esp-musicvisualizer takes it by tag; its CI green and **the visualizer checked again on the owner's board**. Then: the roles as plug-ins, the visualizer role as a module.
 - [x] 4. **Done 2026-12-14 (`esp-sendspin-core`, branch `feat/roles-and-player`, `role_player.*`, 87 host tests):** The player role in the core (host tests first): the hello and support object, the state, the commands, the audio chunk parsing, the buffer accounting, stream start/clear/end.
 - [x] 5. **Done 2026-12-14 (`sync.*`, 98 host tests):** The sync controller (D7), pure, host tests with simulated clocks, drift and steps.
-- [ ] 6. The board interface and the YB-ESP32-S3-DAC (D4): DAC start, a test tone through I2S on the speaker and the headphone (the first sound), volume and mute.
-- [ ] 7. Firmware glue: the Wi-Fi manager with the captive portal, the web server and page (name, output delay, volume, the unpaired switch), NVS, the mDNS announcement, the network task, the
+- [~] 6. The board interface and the YB-ESP32-S3-DAC (D4): DAC start, a test tone through I2S on the speaker and the headphone (the first sound), volume and mute.
+      *Written 2026-12-14 (`src/board.h`, `board_yb_esp32_s3_dac.cpp`, `audio_out.*`, test tone on the web page); built by CI only; not yet heard on the board.*
+- [~] 7. Firmware glue: the Wi-Fi manager with the captive portal, the web server and page (name, output delay, volume, the unpaired switch), NVS, the mDNS announcement, the network task, the
       audio task with the ring buffer in PSRAM and the I2S driver with the `on_sent` timestamps.
+      *Done 2026-12-14: the Wi-Fi manager with the captive portal (open network `Speaker-XXXX`), the web server and page (same layout and CSS as esp-musicvisualizer: Status, Audio, Wi-Fi, System), NVS, settings, OTA. Open: the mDNS announcement of `_sendspin._tcp`, the listener and network task, the audio task fed by the ring buffer in PSRAM, the `on_sent` timestamps.*
 - [ ] 8. Interoperability: the real YAACC server against the host build; then the real board with YAACC (play, pause, seek, volume, mute, a second speaker in the group).
 - [ ] 9. The hardware checklist (see design, Testing): 1 hour of playback, sync against another speaker (O5), Wi-Fi interruption, format change.
 - [ ] 10. Next steps: pairing (D5), FLAC (D6), more than one server (O6), other boards.

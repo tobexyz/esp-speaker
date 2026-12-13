@@ -1,0 +1,9 @@
+{
+  "name": "speaker_core",
+  "version": "0.1.0",
+  "description": "The parts of esp-speaker that are plain C++ and tested on a computer: the settings, the test tone, the volume curve.",
+  "license": "GPL-3.0-or-later",
+  "frameworks": "*",
+  "platforms": "*",
+  "dependencies": [{ "name": "esp-sendspin-core" }]
+}
