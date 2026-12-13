@@ -1,6 +1,7 @@
 #include "audio_out.h"
 
 #include <driver/i2s_std.h>
+#include <esp_attr.h>
 #include <esp_timer.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
@@ -38,7 +39,8 @@ portMUX_TYPE gMux = portMUX_INITIALIZER_UNLOCKED;
 uint32_t gSent = 0;
 int64_t gSentAt = 0;
 
-bool onSent(i2s_chan_handle_t, i2s_event_data_t*, void*) {
+// in IRAM: the driver refuses a callback in flash when its interrupt is IRAM safe
+bool IRAM_ATTR onSent(i2s_chan_handle_t, i2s_event_data_t*, void*) {
     int64_t now = esp_timer_get_time();
     portENTER_CRITICAL_ISR(&gMux);
     gSent++;
@@ -134,13 +136,20 @@ void task(void*) {
     }
 }
 
+bool step(esp_err_t e, const char* what) {
+    if (e == ESP_OK) return true;
+    gError = String("the I2S bus did not start: ") + what + " " + esp_err_to_name(e);
+    Serial.println(gError);
+    return false;
+}
+
 bool startI2s() {
     board::I2sPins pins = board::current().pins();
     i2s_chan_config_t chan = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_AUTO, I2S_ROLE_MASTER);
     chan.dma_desc_num = kDmaBuffers;
     chan.dma_frame_num = kBlockFrames;
     chan.auto_clear = true;  // silence, not the last block over and over, if the task is late
-    if (i2s_new_channel(&chan, &gTx, nullptr) != ESP_OK) return false;
+    if (!step(i2s_new_channel(&chan, &gTx, nullptr), "new channel")) return false;
     i2s_std_config_t cfg = {};
     cfg.clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(gRate.load());
     cfg.slot_cfg = I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO);
@@ -149,11 +158,11 @@ bool startI2s() {
     cfg.gpio_cfg.ws = (gpio_num_t)pins.ws;
     cfg.gpio_cfg.dout = (gpio_num_t)pins.dout;
     cfg.gpio_cfg.din = I2S_GPIO_UNUSED;
-    if (i2s_channel_init_std_mode(gTx, &cfg) != ESP_OK) return false;
+    if (!step(i2s_channel_init_std_mode(gTx, &cfg), "init")) return false;
     i2s_event_callbacks_t cbs = {};
     cbs.on_sent = onSent;
-    if (i2s_channel_register_event_callback(gTx, &cbs, nullptr) != ESP_OK) return false;
-    return i2s_channel_enable(gTx) == ESP_OK;
+    if (!step(i2s_channel_register_event_callback(gTx, &cbs, nullptr), "event callback")) return false;
+    return step(i2s_channel_enable(gTx), "enable");
 }
 
 void applySettings() {
@@ -170,10 +179,7 @@ void applySettings() {
 void begin() {
     gIo = xSemaphoreCreateMutex();
     gDac = xSemaphoreCreateMutex();
-    if (!startI2s()) {
-        gError = "the I2S bus did not start";
-        return;
-    }
+    if (!startI2s()) return;  // gError says which step
     delay(50);  // the DAC makes its clock from the bit clock: let it run
     board::Board& b = board::current();
     bool ok;
