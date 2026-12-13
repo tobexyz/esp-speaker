@@ -30,7 +30,7 @@ The web page has the same layout and style as that of esp-musicvisualizer.
 
 The device announces itself as `_sendspin._tcp` (port 8928, path `/sendspin`) and a Sendspin server (YAACC: *Receivers*, it is found by itself) connects to it. The first version has no
 pairing: any server on the network may use it (switch **Allow any server** off in the System tab to refuse all). The **Status** tab shows the connection and the synchronisation (queued audio,
-the error in milliseconds, corrections, underruns). Only PCM is supported so far; the server converts what it plays.
+the error in milliseconds, corrections, underruns). The device takes FLAC (about half of the data of PCM, better on a weak Wi-Fi link) and PCM, 16 bit, 44.1 and 48 kHz; the server converts what it plays.
 
 ## Tests
 

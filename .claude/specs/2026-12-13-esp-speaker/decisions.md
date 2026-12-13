@@ -72,3 +72,11 @@ The time of a block is that plus its position. The event is the end of the DMA t
 The network task publishes the offset of the server's clock; the audio task adds it and the output delay and gives the server time to the sync controller. Volume, mute and the delay are settings (NVS): a
 command of the server changes the settings, a change on the web page is told to the server with `client/state`. `WiFi.setSleep(false)`: the modem sleep delays packets by up to 100 ms.
 Open: every volume command writes NVS (a server that ramps the volume writes a lot): persist after a pause.
+
+## D14 (2026-12-14): FLAC
+
+After the move to a better access point the stream was stable, but the weak link was the cause of the cut connections (the server aborts a write that is stuck for a second), so less data helps. FLAC is decoded in the
+role of the core (`flac.*`, branch `feat/flac`, RFC 9639: constant, verbatim, fixed and LPC subframes, both Rice methods, wasted bits, all channel assignments, both CRCs; 16 bit, one or two channels, blocks up to
+8192) into PCM for the sink, so that the sink, the ring and the sync controller stay as they were. Tested against streams of ffmpeg (11 variants, compared by CRC with what ffmpeg decodes) and the real
+`FlacEncoder` of YAACC (24 chunks, two rates). The speaker offers FLAC before PCM. A chunk that does not decode is dropped (counted, logged), the connection goes on.
+The buffer capacity that is announced stays 1 MiB (the server counts the bytes as they are sent); the ring of decoded audio is 3 MiB (16 s), because FLAC is about half the size and very quiet audio much less.
