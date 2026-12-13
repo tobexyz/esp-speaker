@@ -1,0 +1,40 @@
+# Decisions and open points
+
+## Decisions (proposed 2026-12-13; to be confirmed by the owner unless it says so)
+
+- **D1 The Sendspin core becomes its own library: `esp-sendspin-core`** (a new repository, a PlatformIO library, taken by the firmware repositories as a git dependency at a tag:
+  `lib_deps = https://github.com/tobexyz/esp-sendspin-core.git#v0.1.0`; no submodule, no registry). It is extracted **with its history** from `lib/sendspin_core` of
+  esp-musicvisualizer (`git subtree split` / `git filter-repo`), first **unchanged** with its host tests and the Python interoperability tests, so that the visualizer can switch to it
+  and the firmware of the visualizer that runs on the owner's board is checked again before anything else changes. Then the session is changed so that the **roles are plug-ins**
+  (a role gives its hello entry, its state, handles its messages); the visualizer role moves into the library as a module, the player role is the second module. The leds, the settings
+  and the picture stay in the visualizer repository. Alternatives: (a) copy the core into esp-speaker: fastest, the two copies drift apart; (b) the core inside esp-speaker and the
+  visualizer takes it from there: wrong dependency direction (the visualizer does not need a speaker repository). The same reasoning as for `yaacc-libs` on the Android side.
+- **D2 The first board is the YB-ESP32-S3-DAC only**, behind the `Board` interface; a board is one source file and one PlatformIO environment (owner, 2026-12-13).
+- **D3 Platform: PlatformIO with an Arduino 3.x core** (the board is only in Arduino 3.3.6 and newer; the ESP-IDF 5 I2S driver `i2s_std` with its `on_sent` callback is wanted for the
+  timing). The official `espressif32` platform of the visualizer is Arduino 2.x; the community platform *pioarduino* is Arduino 3.x. If the board definition is not found, a `boards/`
+  directory of this repository gets a copy of the board's JSON. Decide when the first build is tried (task 2).
+- **D4 The DAC driver**: start with the yellobyte library for the TLV320DAC3101 (MIT) behind the `Board` interface to get sound early; replace it with a small own register sequence
+  behind an `I2cBus` interface (testable on a computer) if the library is in the way (clocks from BCLK without MCLK, the volume curve, the headphone and speaker switching, or the size).
+- **D5 Who may play to the device**: first version, no pairing; a switch *Allow unpaired servers*, **default on** for the first versions (the device is for a home network, like the
+  visualizer; it can be switched off but then nothing can play, because pairing is not there yet). Pairing (PSK, code) is the next step after sound and sync work (task 10). *To be
+  confirmed: default on or off.*
+- **D6 Codecs**: PCM first. FLAC next (a public-domain decoder such as `dr_flac`, or `foxen-flac`; the ESP32-S3 has the CPU; the decoded blocks go through the same sync controller), then
+  Opus (a library for the ESP32; the patent note of the specification applies). 24 bit PCM after that.
+- **D7 The sync controller is pure C++**, independent of the I2S driver, fed with (local time of a block's first sample, samples) and the time filter; the glue only provides the
+  `on_sent` timestamps. This is what makes the accuracy testable on a computer.
+- **D8 The output delay** (`output_delay_ms`) is the owner's setting (the speaker's own delay, wireless speakers on the line output and so on) and is also changed by the server's
+  `set_output_delay`; the delay of the DMA and of the DAC is not part of it, the device knows it itself and reports it as `required_lead_time_ms`.
+
+## Open points
+
+- **O1 Which variant of the board** (N16R8 with octal PSRAM, or N8R2 with quad PSRAM): the PlatformIO memory type differs (`qio_opi` for 8 MB and more) and a wrong one does not boot. The
+  firmware needs one environment per variant (`yb_esp32s3_dac_n16r8`, `..._n8r2`). *Ask the owner.*
+- **O2 The DAC's reset and amplifier-enable pins** are not named in the README text; read the schematic (`doc/` of the board repository) and the pin picture.
+- **O3 The DAC's sample rates and the headphone and speaker routing registers**: the TLV320DAC3101 data sheet is in the board repository's `doc/`; check that 44100 and 48000 Hz with a
+  clock only from BCLK (no MCLK) are possible (the PLL).
+- **O4 The glue shared by both firmware repositories** (the Wi-Fi manager with its captive portal, the web server, the NVS store): copied at first; a second library if it stays equal.
+- **O5 How to measure the sync on real hardware** within 1 ms: a click track on two speakers and a recording with a phone is about 1 ms limited by the microphone and the
+  recording; a logic analyser on the I2S lines of two devices would be exact (the I2S frame clock of two ESP32 compared). Decide when the hardware test is reached.
+- **O6 Multiple servers at the same time** (the specification's rules for several servers, activities and `another_server`): the visualizer takes one server at a time; the speaker needs
+  the same first version (the second connection is turned away) and later the arbitration that YAACC's player has (`PlayerArbiter`).
+- **O7 Latency of the first start**: `required_lead_time_ms` has to be measured on the board (the DMA depth and the DAC); start with a measured guess and tell the real number in `client/state`.
