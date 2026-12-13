@@ -13,6 +13,10 @@ bool ready();           // the DAC is up
 int sampleRate();
 String error();         // why it is not, or empty
 
+uint32_t blocksSent();   // blocks written to the I2S bus since the start (it must grow)
+uint32_t tonesPlayed();
+String diagnostics();   // registers of the DAC
+
 /// Plays the test tone (1 kHz, 1.5 s) on the left (1), the right (2) or both (3) channels.
 void playTone(int channels);
 

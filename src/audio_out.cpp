@@ -19,6 +19,8 @@ const int kBlockFrames = 240;  // 5 ms
 
 i2s_chan_handle_t gTx = nullptr;
 std::atomic<int> gToneRequest{0};
+std::atomic<uint32_t> gBlocks{0};
+std::atomic<uint32_t> gTones{0};
 uint32_t gAppliedVersion = 0;
 bool gStarted = false;
 String gError;
@@ -28,10 +30,13 @@ void task(void*) {
     int16_t block[kBlockFrames * 2];
     for (;;) {
         int request = gToneRequest.exchange(0);
-        if (request != 0) tone.start(kRate, 1000.0, 0.5, request, kRate * 3 / 2);
+        if (request != 0) {
+            tone.start(kRate, 1000.0, 0.5, request, kRate * 3 / 2);
+            gTones++;
+        }
         tone.fill(block, kBlockFrames);
         size_t written = 0;
-        i2s_channel_write(gTx, block, sizeof(block), &written, portMAX_DELAY);
+        if (i2s_channel_write(gTx, block, sizeof(block), &written, portMAX_DELAY) == ESP_OK) gBlocks++;
     }
 }
 
@@ -94,6 +99,10 @@ void loop() {
 bool ready() { return gStarted && board::current().ready(); }
 int sampleRate() { return kRate; }
 String error() { return gError; }
+
+uint32_t blocksSent() { return gBlocks; }
+uint32_t tonesPlayed() { return gTones; }
+String diagnostics() { return board::current().diagnostics(); }
 
 void playTone(int channels) {
     if (channels >= 1 && channels <= 3) gToneRequest = channels;

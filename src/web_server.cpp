@@ -94,6 +94,9 @@ void handleStatus() {
     au.set("ready", sp::Json::boolean(audio_out::ready()));
     au.set("error", sp::Json::string(audio_out::error().c_str()));
     au.set("rate", sp::Json::integer(audio_out::sampleRate()));
+    au.set("blocks", sp::Json::integer(audio_out::blocksSent()));
+    au.set("tones", sp::Json::integer(audio_out::tonesPlayed()));
+    au.set("diag", sp::Json::string(audio_out::diagnostics().c_str()));
     au.set("output", sp::Json::string(s.output));
     au.set("volume", sp::Json::integer(s.volume));
     au.set("muted", sp::Json::boolean(s.muted));

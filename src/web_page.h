@@ -94,7 +94,7 @@ $('wsave').onclick=async()=>{const ssid=$('ssid').value;if(!ssid){msg('wmsg','En
 function kv(id,rows){$(id).innerHTML='';rows.forEach(([k,v])=>{const d=document.createElement('div');d.className='k';d.innerHTML='<span></span><span></span>';d.children[0].textContent=k;d.children[1].textContent=v;$(id).appendChild(d)})}
 async function status(){try{const s=await jget('/api/status');const a=s.audio;
  $('dot').className='dot'+(a.ready?' ok':'');$('connText').textContent=a.ready?'ready':'no sound output';
- kv('aud',[['DAC',a.ready?'running':(a.error||'not started')],['Board',a.board],['Output',a.output==='speaker'?'loudspeakers':a.output==='headphone'?'headphones':'line out'],['Volume',a.muted?a.volume+' % (muted)':a.volume+' %'],['Sample rate',a.rate+' Hz']]);
+ kv('aud',[['DAC',a.ready?'running':(a.error||'not started')],['Board',a.board],['Output',a.output==='speaker'?'loudspeakers':a.output==='headphone'?'headphones':'line out'],['Volume',a.muted?a.volume+' % (muted)':a.volume+' %'],['Sample rate',a.rate+' Hz'],['Blocks sent to I2S',a.blocks],['Test tones started',a.tones],['DAC registers',a.diag||'–']]);
  kv('dev',[['Name',s.name],['Firmware',s.fw],['Network',s.wifi.ssid?s.wifi.ssid+' ('+s.wifi.rssi+' dBm)':(s.wifi.ap?'setup network '+s.wifi.ap:'–')],['Address',s.wifi.ip],['Host name',s.wifi.host+'.local'],['Free memory',s.heap+' bytes'],['Free PSRAM',s.psram+' bytes'],['Uptime',Math.floor(s.uptime/60)+' min']]);
  $('wnow').textContent=s.wifi.ssid?'Connected to '+s.wifi.ssid:(s.wifi.ap?'Not connected. Setup network: '+s.wifi.ap:'Not connected');$('hostline').textContent=s.wifi.host+'.local'}catch(e){$('connText').textContent='no answer'}}
 jget('/api/settings').then(fill);status();setInterval(status,2000);

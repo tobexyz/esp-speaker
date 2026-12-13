@@ -1,6 +1,7 @@
 // What differs between the boards: the pins of the I2S bus, the DAC behind it, how the outputs are switched and the volume is set.
 // Everything else (network, web UI, Sendspin, synchronisation) is the same on every board. A new board is a new file that implements Board and a line in board::current().
 #pragma once
+#include <Arduino.h>
 #include <stdint.h>
 
 namespace board {
@@ -31,6 +32,8 @@ public:
     virtual void setVolume(int percent) = 0;
     virtual void setMuted(bool muted) = 0;
     virtual const char* lastError() const = 0;
+    /// Registers and the like for the web page, to find out why there is no sound (empty if the board has nothing to say).
+    virtual String diagnostics() { return String(); }
 };
 
 /// The board this firmware is built for.

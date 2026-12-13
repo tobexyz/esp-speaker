@@ -74,6 +74,23 @@ public:
     }
     const char* lastError() const override { return error_.c_str(); }
 
+    String diagnostics() override {
+        if (!ready_) return String();
+        // page, register: 0/0x04 clock mux, 0x05 PLL, 0x0B NDAC, 0x0C MDAC, 0x25 and 0x26 status of DAC and drivers, 0x3F data path, 0x40 to 0x42 DAC volume;
+        // 1/0x1F headphone drivers, 0x20 speaker amplifier, 0x23 routing, 0x24 and 0x25 headphone gain, 0x26 speaker gain, 0x2A speaker driver
+        static const uint8_t regs[][2] = {{0, 0x04}, {0, 0x05}, {0, 0x0B}, {0, 0x0C}, {0, 0x25}, {0, 0x26}, {0, 0x3F}, {0, 0x40}, {0, 0x41}, {0, 0x42},
+                                          {1, 0x1F}, {1, 0x20}, {1, 0x23}, {1, 0x24}, {1, 0x25}, {1, 0x26}, {1, 0x2A}};
+        String out;
+        char buf[16];
+        for (const auto& r : regs) {
+            uint8_t v = 0;
+            if (dac_.getRegisterValue(r[0], r[1], &v)) snprintf(buf, sizeof(buf), "%u/%02X=%02X ", r[0], r[1], v);
+            else snprintf(buf, sizeof(buf), "%u/%02X=?? ", r[0], r[1]);
+            out += buf;
+        }
+        return out;
+    }
+
 private:
     static const int kSda = 8;
     static const int kScl = 9;
