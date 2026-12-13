@@ -33,7 +33,7 @@ button.b{background:var(--acc);color:#fff;border:0;border-radius:6px;padding:8px
 </section>
 <section id="audio">
  <div class="card"><h2>Sound</h2>
-  <div class="row"><label for="output">Output</label><select id="output"><option value="speaker">Loudspeakers</option><option value="headphone">Headphones (3.5 mm jack)</option><option value="line">Line out (3.5 mm jack, fixed level)</option></select></div>
+  <div class="row"><label for="output">Output</label><select id="output"><option value="headphone">Headphones (3.5 mm jack)</option><option value="speaker">Loudspeakers (terminals)</option><option value="line">Line out (3.5 mm jack, fixed level)</option></select></div>
   <div class="row"><label for="volume">Volume</label><input id="volume" type="range" min="0" max="100"><output></output></div>
   <div class="row"><label for="muted">Mute</label><input id="muted" type="checkbox"></div>
   <div class="row"><label for="outputDelayMs">Output delay (ms)</label><input id="outputDelayMs" type="number" min="0" max="5000"></div>

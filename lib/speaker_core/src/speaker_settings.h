@@ -13,7 +13,7 @@ struct Settings {
     bool allowUnpaired = true;
 
     // the sound
-    std::string output = "speaker";  // speaker, headphone, line (the line out of the 3.5 mm jack)
+    std::string output = "headphone";  // speaker, headphone, line (the board has a jack; loudspeakers have to be connected) (the line out of the 3.5 mm jack)
     int volume = 40;                 // 0 to 100
     bool muted = false;
     int outputDelayMs = 0;           // 0 to 5000: the delay of what is behind the DAC (external speakers, an amplifier)

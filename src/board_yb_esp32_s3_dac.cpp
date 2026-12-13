@@ -119,7 +119,7 @@ private:
 
     TLV320DAC3101 dac_;
     bool ready_ = false;
-    Output output_ = Output::Speaker;
+    Output output_ = Output::Headphone;
     int volume_ = 40;
     bool muted_ = false;
     String error_;

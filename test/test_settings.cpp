@@ -14,7 +14,7 @@ sp::Json parse(const char* text) {
 TEST(settings_defaults) {
     spk::Settings s;
     CHECK(s.allowUnpaired);  // the first version has no pairing: any server may connect
-    CHECK_STR(s.output, "speaker");
+    CHECK_STR(s.output, "headphone");
     CHECK_EQ(s.volume, 40);
     CHECK(!s.muted);
     CHECK_EQ(s.outputDelayMs, 0);
@@ -27,7 +27,7 @@ TEST(settings_patch_changes_only_what_it_names) {
     CHECK(s.apply(parse("{\"volume\":70,\"muted\":true}"), &err));
     CHECK_EQ(s.volume, 70);
     CHECK(s.muted);
-    CHECK_STR(s.output, "speaker");
+    CHECK_STR(s.output, "headphone");
     CHECK(s.allowUnpaired);
 }
 
