@@ -49,6 +49,10 @@ struct Link {
     uint32_t dropped = 0;
     uint32_t overflow = 0;
     int minBufferMs = 0;
+    bool flac = false;          // the stream that runs is FLAC
+    uint32_t decodeErrors = 0;
+    uint32_t wireKB = 0;        // received (the payload of the chunks)
+    uint32_t pcmKB = 0;         // and what it is as PCM
     // the synchronisation
     bool playing = false;
     int queuedMs = 0;

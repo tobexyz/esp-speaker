@@ -106,7 +106,8 @@ void serve(WiFiClient client) {
             memcpy(cfg.staticPublic, gPublic, 32);
             cfg.allowUnpaired = settings.allowUnpaired;
             sp::PlayerConfig pc;
-            pc.bufferCapacity = (uint32_t)gSink->ringBytes();
+            pc.bufferCapacity = (uint32_t)(gSink->ringBytes() < SpeakerSink::kAnnouncedCapacity ? gSink->ringBytes() : SpeakerSink::kAnnouncedCapacity);
+            pc.supportsFlac = true;  // about half of the bytes of PCM: the Wi-Fi link carries less
             pc.volume = settings.volume;
             pc.muted = settings.muted;
             pc.outputDelayMs = settings.outputDelayMs;
@@ -122,7 +123,7 @@ void serve(WiFiClient client) {
             bool ended = false;
             std::string lastPhase;
             bool lastStreaming = false, lastPlayback = false;
-            uint32_t lastUnderruns = 0, lastResyncs = 0;
+            uint32_t lastUnderruns = 0, lastResyncs = 0, lastDecodeErrors = 0;
             // the flow of the data, to see a stall: bytes in the last 5 s, the longest wait between two reads
             uint32_t rxBytes = 0, maxGap = 0, lastRx = millis(), rxReport = millis();
             while (!ended && client.connected() && !hooks.failed()) {
@@ -194,6 +195,10 @@ void serve(WiFiClient client) {
                     link.chunks = player.stats().chunks;
                     link.dropped = player.stats().dropped;
                     link.overflow = player.stats().overflow;
+                    link.flac = player.flac();
+                    link.decodeErrors = player.stats().decodeErrors;
+                    link.wireKB = (uint32_t)(player.stats().wireBytes / 1024);
+                    link.pcmKB = (uint32_t)(player.stats().bytes / 1024);
                     link.minBufferMs = player.minBufferMs();
                     SpeakerSink::Snapshot snap = gSink->snapshot();
                     link.rate = snap.rate;
@@ -212,7 +217,11 @@ void serve(WiFiClient client) {
                     if (link.streaming != lastStreaming || link.playback != lastPlayback) {
                         lastStreaming = link.streaming;
                         lastPlayback = link.playback;
-                        event_log::add("playback %s, stream %s", link.playback ? "on" : "off", link.streaming ? "on" : "off");
+                        event_log::add("playback %s, stream %s%s", link.playback ? "on" : "off", link.streaming ? "on" : "off", link.streaming ? (player.flac() ? " (FLAC)" : " (PCM)") : "");
+                    }
+                    if (link.decodeErrors != lastDecodeErrors) {
+                        lastDecodeErrors = link.decodeErrors;
+                        event_log::add("FLAC chunks that did not decode: %lu", (unsigned long)link.decodeErrors);
                     }
                     if (link.underruns != lastUnderruns || link.resyncs != lastResyncs) {
                         lastUnderruns = link.underruns;

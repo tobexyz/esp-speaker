@@ -15,8 +15,10 @@ class SpeakerSink : public sp::PlayerSink, public audio_out::Source {
 public:
     SpeakerSink();
 
-    /// The bytes of audio that the ring takes: what the player announces as its buffer capacity.
+    /// The bytes of PCM that the ring takes. The player announces less as its buffer capacity ({@link kAnnouncedCapacity}): FLAC is counted by the server as it
+    /// is sent, and decoded it is about twice as much.
     size_t ringBytes() const { return ringBytes_; }
+    static constexpr size_t kAnnouncedCapacity = 1024 * 1024;
     bool ok() const { return ctrl_ != nullptr; }
 
     // the player role (network task)

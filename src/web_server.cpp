@@ -123,6 +123,10 @@ void handleStatus() {
     d.set("chunks", sp::Json::integer(l.chunks));
     d.set("dropped", sp::Json::integer(l.dropped));
     d.set("overflow", sp::Json::integer(l.overflow));
+    d.set("flac", sp::Json::boolean(l.flac));
+    d.set("decodeErrors", sp::Json::integer(l.decodeErrors));
+    d.set("wireKB", sp::Json::integer(l.wireKB));
+    d.set("pcmKB", sp::Json::integer(l.pcmKB));
     d.set("minBufferMs", sp::Json::integer(l.minBufferMs));
     j.set("sendspin", d);
     sp::Json y = sp::Json::object();

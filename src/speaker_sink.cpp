@@ -6,7 +6,7 @@
 #include "state.h"
 
 namespace {
-const size_t kRingBytes = 1024 * 1024;       // 5.4 s of 48 kHz stereo, in PSRAM
+const size_t kRingBytes = 3 * 1024 * 1024;   // 16 s of 48 kHz stereo (decoded FLAC is about twice the bytes the server counts), in PSRAM
 const size_t kRingBytesNoPsram = 96 * 1024;  // 0.5 s, in the heap
 }  // namespace
 
