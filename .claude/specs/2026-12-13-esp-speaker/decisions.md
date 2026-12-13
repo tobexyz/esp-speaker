@@ -51,3 +51,7 @@
   estimate; on real hardware the offset noise (the round trip asymmetry of Wi-Fi) limits the sync more than the controller does. The specification's time filter is a Kalman filter with a drift term; if the
   hardware test shows an error above 1 ms, the filter is the next thing to improve (in the core, with host tests).
 - **O7 Latency of the first start**: `required_lead_time_ms` has to be measured on the board (the DMA depth and the DAC); start with a measured guess and tell the real number in `client/state`.
+
+## D11 (2026-12-14): the header names of the core must not clash with the Arduino core
+
+The first firmware build failed because `esp-sendspin-core/src/base64.h` hid the `base64.h` of the Arduino core (the WebServer library includes it). The header is now `sp_base64.h`. All header files of a library share one include path in the firmware build, so a generic name (`hash.h`, `json.h`, `clock.h`, ...) can clash the same way with a future core version; if one does, rename it with the `sp_` prefix, or move the headers into a folder `sendspin/`.
