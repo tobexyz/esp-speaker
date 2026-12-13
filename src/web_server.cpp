@@ -89,6 +89,7 @@ void handleStatus() {
     w.set("ip", sp::Json::string(wifi_manager::ip().c_str()));
     w.set("rssi", sp::Json::integer(wifi_manager::rssi()));
     w.set("host", sp::Json::string(wifi_manager::hostname().c_str()));
+    w.set("bssid", sp::Json::string(wifi_manager::bssid().c_str()));
     w.set("mac", sp::Json::string(wifi_manager::mac().c_str()));
     j.set("wifi", w);
     sp::Json au = sp::Json::object();

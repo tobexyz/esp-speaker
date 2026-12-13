@@ -4,6 +4,7 @@
 #include <ESPmDNS.h>
 #include <WiFi.h>
 
+#include "event_log.h"
 #include "sendspin_server.h"
 #include "state.h"
 #include "store.h"
@@ -23,6 +24,12 @@ String gHost;
 
 const uint32_t kConnectMillis = 20000;
 const uint32_t kFallbackMillis = 120000;
+const uint32_t kRoamCheckMillis = 60000;  // how often a device with a weak signal looks for a better access point of the same network
+const int kRoamWeakRssi = -65;            // dBm: a signal at or above this is good enough, no search
+const int kRoamBetterBy = 8;              // dB: another access point must be this much stronger (a switch interrupts the music for a second or two)
+const uint32_t kPinnedLostMillis = 15000;
+uint32_t gRoamChecked = 0;
+bool gPinned = false;  // connected to a chosen access point (its BSSID) after a search
 
 String makeHostname(const std::string& name) {
     String h;
@@ -59,6 +66,42 @@ void stopAccessPoint() {
     gApUp = false;
 }
 
+/// A device that is connected with a weak signal looks, now and then, for another access point of the same network that is clearly stronger, and moves to it.
+/// A move cuts the connection for a second or two, so it is done only while no music is played.
+void roamIfBetter(uint32_t now) {
+    if (now - gRoamChecked < kRoamCheckMillis) return;
+    gRoamChecked = now;
+    if (gApUp || WiFi.RSSI() >= kRoamWeakRssi) return;
+    if (state::link().streaming) return;
+    if (WiFi.scanComplete() != WIFI_SCAN_FAILED) return;  // the web page has a scan running or its result is not taken yet
+    String ssid = WiFi.SSID();
+    int current = WiFi.RSSI();
+    int n = WiFi.scanNetworks(false, false, false, 300, 0, ssid.c_str());
+    int best = -1000, bestIndex = -1;
+    for (int i = 0; i < n; i++) {
+        if (WiFi.SSID(i) != ssid) continue;
+        if (WiFi.BSSIDstr(i) == WiFi.BSSIDstr()) continue;  // the one we are on
+        if (WiFi.RSSI(i) > best) {
+            best = WiFi.RSSI(i);
+            bestIndex = i;
+        }
+    }
+    if (bestIndex >= 0 && best >= current + kRoamBetterBy) {
+        uint8_t* bssid = WiFi.BSSID(bestIndex);
+        uint8_t target[6];
+        memcpy(target, bssid, 6);
+        int channel = WiFi.channel(bestIndex);
+        event_log::add("access point %s at %d dBm instead of %d dBm: moving", WiFi.BSSIDstr(bestIndex).c_str(), best, current);
+        WiFi.scanDelete();
+        store::Wifi w = store::loadWifi();
+        WiFi.disconnect();
+        WiFi.begin(w.ssid.c_str(), w.password.c_str(), channel, target);
+        gPinned = true;
+        return;
+    }
+    WiFi.scanDelete();
+}
+
 void startServices() {
     if (!gMdnsUp) {
         gHost = makeHostname(state::settings().deviceName);
@@ -89,6 +132,9 @@ void begin() {
         return;
     }
     WiFi.mode(WIFI_STA);
+    // several access points with the same name: look at all channels and take the strongest (the default takes the first that answers)
+    WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
+    WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
     WiFi.begin(w.ssid.c_str(), w.password.c_str());
     gConnectStarted = millis();
     gMode = Connecting;
@@ -127,8 +173,17 @@ void loop() {
     // station
     if (connected) {
         gLostSince = 0;
+        roamIfBetter(now);
     } else {
         if (gLostSince == 0) gLostSince = now;
+        if (gPinned && now - gLostSince > kPinnedLostMillis) {
+            // the access point that was chosen is gone: any access point of the network will do again
+            gPinned = false;
+            store::Wifi w = store::loadWifi();
+            WiFi.disconnect();
+            WiFi.begin(w.ssid.c_str(), w.password.c_str());
+            event_log::add("the chosen access point is gone: any access point again");
+        }
         if (now - gLostSince > kFallbackMillis) {
             startAccessPoint();
             gMode = AccessPoint;
@@ -150,6 +205,7 @@ String ip() {
 int rssi() { return WiFi.status() == WL_CONNECTED ? WiFi.RSSI() : 0; }
 String hostname() { return gHost; }
 String mac() { return WiFi.macAddress(); }
+String bssid() { return WiFi.status() == WL_CONNECTED ? WiFi.BSSIDstr() : String(""); }
 
 int scan(String ssids[], int rssis[], bool secured[], int max) {
     int n = WiFi.scanComplete();

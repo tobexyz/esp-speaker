@@ -19,6 +19,7 @@ String ip();                  // the address of the device on the network it is 
 int rssi();
 String hostname();            // the name for mDNS
 String mac();
+String bssid();               // the access point the device is connected to
 
 /// For the UI: starts a scan, or says what it has. @return -1 if still running, else the number of networks found (the list is in the arrays)
 int scan(String ssids[], int rssis[], bool secured[], int max);
