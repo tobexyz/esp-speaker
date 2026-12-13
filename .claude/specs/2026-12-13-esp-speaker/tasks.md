@@ -1,0 +1,16 @@
+# Tasks (all open; the spec is a plan, owner, 2026-12-13)
+
+- [x] 1. Decide D1 (the core library), D5 (unpaired default), O1 (which board variant). **Done 2026-12-13: D1 yes, D5 default on without pairing, N16R8.**
+- [ ] 2. Platform check: build an empty firmware for the YB-ESP32-S3-DAC (N16R8) with PlatformIO (D3), run it on the board (serial output over the USB-C), find the DAC on I2C (0x18).
+- [~] 3. **`esp-sendspin-core`** (D1) *(repository created and the current state copied 2026-12-13, the work is merged into `main` of the core; both firmwares use it)* : create the repository, extract `lib/sendspin_core` with its history, move the host tests and the Python interoperability tests, CI (computer tests);
+      esp-musicvisualizer takes it by tag; its CI green and **the visualizer checked again on the owner's board**. Then: the roles as plug-ins, the visualizer role as a module.
+- [x] 4. **Done 2026-12-14 (`esp-sendspin-core`, `role_player.*`, 87 host tests):** The player role in the core (host tests first): the hello and support object, the state, the commands, the audio chunk parsing, the buffer accounting, stream start/clear/end.
+- [x] 5. **Done 2026-12-14 (`sync.*`, 98 host tests):** The sync controller (D7), pure, host tests with simulated clocks, drift and steps.
+- [~] 6. The board interface and the YB-ESP32-S3-DAC (D4): DAC start, a test tone through I2S on the speaker and the headphone (the first sound), volume and mute.
+      *Written 2026-12-14 (`src/board.h`, `board_yb_esp32_s3_dac.cpp`, `audio_out.*`, test tone on the web page); built by CI only (green 2026-12-14, 1.5 MB of 6.5 MB flash); not yet heard on the board.*
+- [~] 7. Firmware glue: the Wi-Fi manager with the captive portal, the web server and page (name, output delay, volume, the unpaired switch), NVS, the mDNS announcement, the network task, the
+      audio task with the ring buffer in PSRAM and the I2S driver with the `on_sent` timestamps.
+      *Done 2026-12-14 (the part that receives music: 2026-12-14 too, CI green, not tried on the board): the Sendspin listener and the mDNS announcement, the player role with the sync controller, the ring in PSRAM (1 MiB), the DMA timing (`on_sent`), the switch of the rate (44.1/48 kHz). The Wi-Fi manager with the captive portal (open network `Speaker-XXXX`), the web server and page (same layout and CSS as esp-musicvisualizer: Status, Audio, Wi-Fi, System), NVS, settings, OTA. Open: the first run against YAACC (task 8).*
+- [ ] 8. Interoperability: the real YAACC server against the host build; then the real board with YAACC (play, pause, seek, volume, mute, a second speaker in the group).
+- [ ] 9. The hardware checklist (see design, Testing): 1 hour of playback, sync against another speaker (O5), Wi-Fi interruption, format change.
+- [~] 10. Next steps: pairing (D5), ~~FLAC (D6)~~ *(done 2026-12-14, D14, not yet heard on the board)*, more than one server (O6), other boards.
