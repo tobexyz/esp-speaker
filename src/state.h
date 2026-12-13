@@ -58,6 +58,9 @@ struct Link {
     uint32_t resyncs = 0;
     uint32_t underruns = 0;
     uint64_t lateDropped = 0;
+    // the clock and the timing, to find a wrong mapping
+    int64_t offsetUs = 0;      // server clock minus local clock
+    int64_t aheadMs = 0;       // the last chunk's timestamp minus the server time now (should be positive: audio is sent ahead)
 };
 void publishLink(const Link& link);
 Link link();

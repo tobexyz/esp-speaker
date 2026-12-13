@@ -41,6 +41,8 @@ public:
         sp::SyncController::Stats stats;
     };
     Snapshot snapshot();
+    /// The server timestamp of the last chunk that arrived.
+    int64_t lastChunkTimestamp() const { return lastChunkTs_.load(); }
 
 private:
     uint8_t* ring_ = nullptr;
@@ -52,4 +54,5 @@ private:
     int64_t offset_ = 0;
     std::atomic<int> delayMs_{0};
     int rate_ = 0;
+    std::atomic<int64_t> lastChunkTs_{0};
 };

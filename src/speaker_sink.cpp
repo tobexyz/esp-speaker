@@ -37,6 +37,7 @@ bool SpeakerSink::start(const sp::PcmFormat& format) {
 
 bool SpeakerSink::chunk(int64_t ts, const uint8_t* pcm, size_t len) {
     if (ctrl_ == nullptr) return false;
+    lastChunkTs_ = ts;
     state::Guard g(mutex_);
     return ctrl_->push(ts, pcm, len);
 }

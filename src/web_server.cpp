@@ -97,6 +97,9 @@ void handleStatus() {
     au.set("rate", sp::Json::integer(audio_out::sampleRate()));
     au.set("blocks", sp::Json::integer(audio_out::blocksSent()));
     au.set("tones", sp::Json::integer(audio_out::tonesPlayed()));
+    au.set("dmaEvents", sp::Json::integer(audio_out::dmaEvents()));
+    au.set("leadMs", sp::Json::integer(audio_out::leadMs()));
+    au.set("position", sp::Json::integer(audio_out::positionFrames()));
     au.set("diag", sp::Json::string(audio_out::diagnostics().c_str()));
     au.set("output", sp::Json::string(s.output));
     au.set("volume", sp::Json::integer(s.volume));
@@ -129,6 +132,8 @@ void handleStatus() {
     y.set("softDropped", sp::Json::integer(l.softDropped));
     y.set("resyncs", sp::Json::integer(l.resyncs));
     y.set("underruns", sp::Json::integer(l.underruns));
+    y.set("offsetUs", sp::Json::integer(l.offsetUs));
+    y.set("aheadMs", sp::Json::integer(l.aheadMs));
     y.set("lateDropped", sp::Json::integer((int64_t)l.lateDropped));
     j.set("sync", y);
     sendJson(200, j);

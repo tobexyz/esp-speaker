@@ -30,6 +30,9 @@ String error();         // why it is not, or empty
 
 uint32_t blocksSent();  // blocks written to the I2S bus since the start (it must grow)
 uint32_t tonesPlayed();
+uint32_t dmaEvents();     // buffers the DMA has sent since the bus started (one every 5 ms at 48 kHz)
+int leadMs();             // how far ahead of now the last block was timed to leave the bus (about 30 ms)
+int positionFrames();     // where the first block is in the stream of the DMA (about 1440 frames)
 String diagnostics();   // registers of the DAC
 
 /// Plays the test tone (1 kHz, 1.5 s) on the left (1), the right (2) or both (3) channels.

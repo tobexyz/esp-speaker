@@ -29,6 +29,8 @@ std::atomic<uint32_t> gEpoch{0};  // grows with every restart of the bus: the ti
 std::atomic<int> gToneRequest{0};
 std::atomic<uint32_t> gBlocks{0};
 std::atomic<uint32_t> gTones{0};
+std::atomic<int> gLeadMs{0};
+std::atomic<int> gPosition{0};
 std::atomic<Source*> gSource{nullptr};
 uint32_t gAppliedVersion = 0;
 bool gStarted = false;
@@ -113,6 +115,8 @@ void task(void*) {
         }
         int64_t localFirst = tl.haveBase ? (int64_t)(tl.base + (double)(tl.position() + (int64_t)tl.written) * 1e6 / rate) : esp_timer_get_time() + 30000;
 
+        gLeadMs = (int)((localFirst - esp_timer_get_time()) / 1000);
+        gPosition = (int)tl.position();
         Source* src = gSource.load();
         if (tone.active()) {
             tone.fill(block, kBlockFrames);
@@ -243,6 +247,14 @@ String error() { return gError; }
 
 uint32_t blocksSent() { return gBlocks; }
 uint32_t tonesPlayed() { return gTones; }
+uint32_t dmaEvents() {
+    portENTER_CRITICAL(&gMux);
+    uint32_t n = gSent;
+    portEXIT_CRITICAL(&gMux);
+    return n;
+}
+int leadMs() { return gLeadMs; }
+int positionFrames() { return gPosition; }
 String diagnostics() {
     if (!gStarted) return String();
     Lock dac(gDac);

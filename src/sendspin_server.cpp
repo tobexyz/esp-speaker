@@ -177,6 +177,8 @@ void serve(WiFiClient client) {
                     link.resyncs = snap.stats.resyncs;
                     link.underruns = snap.stats.underruns;
                     link.lateDropped = snap.stats.lateDropped;
+                    link.offsetUs = session.hasClock() ? -session.localTimeOfServer(0) : 0;
+                    link.aheadMs = session.hasClock() && gSink->lastChunkTimestamp() != 0 ? (gSink->lastChunkTimestamp() - session.serverNowMicros()) / 1000 : 0;
                     state::publishLink(link);
                 }
                 // a second server that connects meanwhile is turned away (one server at a time)
