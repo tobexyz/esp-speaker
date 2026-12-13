@@ -8,6 +8,7 @@
 #include "json.h"
 #include "audio_out.h"
 #include "board.h"
+#include "sendspin_server.h"
 #include "state.h"
 #include "store.h"
 #include "web_page.h"
@@ -101,6 +102,35 @@ void handleStatus() {
     au.set("volume", sp::Json::integer(s.volume));
     au.set("muted", sp::Json::boolean(s.muted));
     j.set("audio", au);
+    state::Link l = state::link();
+    sp::Json d = sp::Json::object();
+    d.set("port", sp::Json::integer(sendspin_server::kPort));
+    d.set("connected", sp::Json::boolean(l.connected));
+    d.set("phase", sp::Json::string(l.phase));
+    d.set("server", sp::Json::string(l.server));
+    d.set("role", sp::Json::boolean(l.role));
+    d.set("playback", sp::Json::boolean(l.playback));
+    d.set("clock", sp::Json::boolean(l.clock));
+    d.set("frames", sp::Json::integer(l.frames));
+    d.set("lastClose", sp::Json::string(l.lastClose));
+    d.set("clientId", sp::Json::string(sendspin_server::clientId()));
+    d.set("streaming", sp::Json::boolean(l.streaming));
+    d.set("chunks", sp::Json::integer(l.chunks));
+    d.set("dropped", sp::Json::integer(l.dropped));
+    d.set("overflow", sp::Json::integer(l.overflow));
+    d.set("minBufferMs", sp::Json::integer(l.minBufferMs));
+    j.set("sendspin", d);
+    sp::Json y = sp::Json::object();
+    y.set("rate", sp::Json::integer(l.rate));
+    y.set("playing", sp::Json::boolean(l.playing));
+    y.set("queuedMs", sp::Json::integer(l.queuedMs));
+    y.set("errorUs", sp::Json::integer(l.errorUs));
+    y.set("softInserted", sp::Json::integer(l.softInserted));
+    y.set("softDropped", sp::Json::integer(l.softDropped));
+    y.set("resyncs", sp::Json::integer(l.resyncs));
+    y.set("underruns", sp::Json::integer(l.underruns));
+    y.set("lateDropped", sp::Json::integer((int64_t)l.lateDropped));
+    j.set("sync", y);
     sendJson(200, j);
 }
 

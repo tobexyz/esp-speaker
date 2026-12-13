@@ -31,4 +31,35 @@ uint32_t settingsVersion();
 bool changeSettings(const sp::Json& patch, std::string* err);
 void resetSettings();
 
+/// What the Sendspin connection and the player say, for the web page.
+struct Link {
+    bool connected = false;
+    std::string phase;
+    std::string server;
+    bool role = false;
+    bool playback = false;
+    bool clock = false;
+    uint32_t frames = 0;
+    std::string lastClose;
+    std::string clientId;
+    // the player
+    bool streaming = false;
+    int rate = 0;
+    uint32_t chunks = 0;
+    uint32_t dropped = 0;
+    uint32_t overflow = 0;
+    int minBufferMs = 0;
+    // the synchronisation
+    bool playing = false;
+    int queuedMs = 0;
+    int64_t errorUs = 0;
+    uint32_t softInserted = 0;
+    uint32_t softDropped = 0;
+    uint32_t resyncs = 0;
+    uint32_t underruns = 0;
+    uint64_t lateDropped = 0;
+};
+void publishLink(const Link& link);
+Link link();
+
 }  // namespace state

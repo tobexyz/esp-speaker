@@ -28,6 +28,8 @@ button.b{background:var(--acc);color:#fff;border:0;border-radius:6px;padding:8px
 <nav id="nav"><button data-t="status" class="on">Status</button><button data-t="audio">Audio</button><button data-t="wifi">Wi-Fi</button><button data-t="system">System</button></nav>
 <main>
 <section id="status" class="on">
+ <div class="card"><h2>Music server</h2><div id="link"></div></div>
+ <div class="card"><h2>Synchronisation</h2><div id="syn"></div></div>
  <div class="card"><h2>Audio</h2><div id="aud"></div></div>
  <div class="card"><h2>Device</h2><div id="dev"></div></div>
 </section>
@@ -93,7 +95,10 @@ $('scan').onclick=scan;
 $('wsave').onclick=async()=>{const ssid=$('ssid').value;if(!ssid){msg('wmsg','Enter the network name','err');return}const r=await jpost('/api/wifi',{ssid,password:$('pass').value});msg('wmsg',r.ok?'Saved. The device restarts and joins the network.':(r.data.error||'Not saved'),r.ok?'ok':'err')};
 function kv(id,rows){$(id).innerHTML='';rows.forEach(([k,v])=>{const d=document.createElement('div');d.className='k';d.innerHTML='<span></span><span></span>';d.children[0].textContent=k;d.children[1].textContent=v;$(id).appendChild(d)})}
 async function status(){try{const s=await jget('/api/status');const a=s.audio;
- $('dot').className='dot'+(a.ready?' ok':'');$('connText').textContent=a.ready?'ready':'no sound output';
+ const l=s.sendspin,y=s.sync;
+ $('dot').className='dot'+(a.ready&&l.playback&&l.role?' ok':'');$('connText').textContent=!a.ready?'no sound output':l.playback&&l.role?'playing':l.connected?'connected':'waiting for a server';
+ kv('link',[['State',l.phase],['Server',l.server||'–'],['Player role',l.role?'active':'no'],['Music playing',l.playback?'yes':'no'],['Clock synchronised',l.clock?'yes':'no'],['Chunks received',l.chunks],['Chunks dropped / overflow',l.dropped+' / '+l.overflow],['Buffer asked for (min.)',l.minBufferMs+' ms'],['Last connection ended',l.lastClose||'–'],['Device id',l.clientId],['Port',l.port]]);
+ kv('syn',[['Output',y.playing?'in sync':'quiet'],['Sample rate',y.rate?y.rate+' Hz':'–'],['Queued',y.queuedMs+' ms'],['Error',(y.errorUs/1000).toFixed(2)+' ms'],['Corrections (frames added / dropped)',y.softInserted+' / '+y.softDropped],['Resynchronisations',y.resyncs],['Underruns',y.underruns],['Late frames dropped',y.lateDropped]]);
  kv('aud',[['DAC',a.ready?'running':(a.error||'not started')],['Board',a.board],['Output',a.output==='speaker'?'loudspeakers':a.output==='headphone'?'headphones':'line out'],['Volume',a.muted?a.volume+' % (muted)':a.volume+' %'],['Sample rate',a.rate+' Hz'],['Blocks sent to I2S',a.blocks],['Test tones started',a.tones],['DAC registers',a.diag||'–']]);
  kv('dev',[['Name',s.name],['Firmware',s.fw],['Network',s.wifi.ssid?s.wifi.ssid+' ('+s.wifi.rssi+' dBm)':(s.wifi.ap?'setup network '+s.wifi.ap:'–')],['Address',s.wifi.ip],['Host name',s.wifi.host+'.local'],['Free memory',s.heap+' bytes'],['Free PSRAM',s.psram+' bytes'],['Uptime',Math.floor(s.uptime/60)+' min']]);
  $('wnow').textContent=s.wifi.ssid?'Connected to '+s.wifi.ssid:(s.wifi.ap?'Not connected. Setup network: '+s.wifi.ap:'Not connected');$('hostline').textContent=s.wifi.host+'.local'}catch(e){$('connText').textContent='no answer'}}

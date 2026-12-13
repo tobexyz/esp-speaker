@@ -1,0 +1,244 @@
+#include "sendspin_server.h"
+
+#include <WiFi.h>
+#include <esp_system.h>
+#include <esp_timer.h>
+
+#include "audio_out.h"
+#include "role_player.h"
+#include "sp_base64.h"
+#include "speaker_sink.h"
+#include "state.h"
+#include "store.h"
+#include "ws.h"
+
+namespace sendspin_server {
+
+namespace {
+
+uint8_t gPrivate[32];
+uint8_t gPublic[32];
+std::string gClientId;
+WiFiServer gServer(kPort);
+SpeakerSink* gSink = nullptr;
+
+class Hooks : public sp::SessionHooks {
+public:
+    explicit Hooks(WiFiClient& client) : client_(client), failed_(false) {}
+
+    void sendText(const std::string& text) override { write(sp::wsFrame(sp::kOpText, (const uint8_t*)text.data(), text.size())); }
+    void sendBinary(const uint8_t* data, size_t len) override { write(sp::wsFrame(sp::kOpBinary, data, len)); }
+    int64_t nowMicros() override { return esp_timer_get_time(); }
+    void randomBytes(uint8_t* out, size_t len) override { esp_fill_random(out, len); }
+    void writeRaw(const std::vector<uint8_t>& bytes) { write(bytes); }
+    bool failed() const { return failed_; }
+
+private:
+    void write(const std::vector<uint8_t>& bytes) {
+        size_t off = 0;
+        uint32_t started = millis();
+        while (off < bytes.size() && !failed_) {
+            size_t n = client_.write(bytes.data() + off, bytes.size() - off);
+            if (n == 0) {
+                if (millis() - started > 2000 || !client_.connected()) failed_ = true;  // a server that does not read
+                delay(2);
+            } else {
+                off += n;
+            }
+        }
+    }
+
+    WiFiClient& client_;
+    bool failed_;
+};
+
+// Reads the HTTP request of the upgrade. @return false on a timeout, a closed socket or a request that is too long
+bool readRequest(WiFiClient& client, std::string& request, std::string& rest) {
+    uint32_t started = millis();
+    request.clear();
+    while (millis() - started < 5000 && client.connected()) {
+        int avail = client.available();
+        if (avail <= 0) {
+            delay(5);
+            continue;
+        }
+        uint8_t buf[256];
+        int n = client.read(buf, avail < (int)sizeof(buf) ? avail : (int)sizeof(buf));
+        if (n <= 0) continue;
+        request.append((const char*)buf, (size_t)n);
+        size_t end = request.find("\r\n\r\n");
+        if (end != std::string::npos) {
+            rest = request.substr(end + 4);
+            request.resize(end + 4);
+            return true;
+        }
+        if (request.size() > 4096) return false;
+    }
+    return false;
+}
+
+void serve(WiFiClient client) {
+    client.setNoDelay(true);
+    client.setTimeout(2);
+    state::Link link;
+    link.connected = true;
+    link.phase = "handshaking";
+    link.clientId = gClientId;
+    state::publishLink(link);
+
+    std::string request, rest;
+    Hooks hooks(client);
+    if (readRequest(client, request, rest)) {
+        sp::WsAccept accepted = sp::wsAccept(request, kPath);
+        hooks.writeRaw(std::vector<uint8_t>(accepted.response.begin(), accepted.response.end()));
+        if (accepted.ok) {
+            spk::Settings settings = state::settings();
+            sp::SessionConfig cfg;
+            cfg.name = settings.deviceName;
+            cfg.softwareVersion = FW_VERSION;
+            memcpy(cfg.staticPrivate, gPrivate, 32);
+            memcpy(cfg.staticPublic, gPublic, 32);
+            cfg.allowUnpaired = settings.allowUnpaired;
+            sp::PlayerConfig pc;
+            pc.bufferCapacity = (uint32_t)gSink->ringBytes();
+            pc.volume = settings.volume;
+            pc.muted = settings.muted;
+            pc.outputDelayMs = settings.outputDelayMs;
+            sp::Session session(cfg, hooks);
+            sp::PlayerRole player(pc, *gSink);
+            session.addRole(&player);
+            sp::WsReader reader(1 << 16);
+            session.start();
+            uint32_t settingsSeen = state::settingsVersion();
+            gSink->setOutputDelayMs(settings.outputDelayMs);
+            if (!rest.empty()) reader.feed((const uint8_t*)rest.data(), rest.size());
+            uint32_t lastPublish = 0;
+            bool ended = false;
+            while (!ended && client.connected() && !hooks.failed()) {
+                int avail = client.available();
+                if (avail > 0) {
+                    uint8_t buf[1024];
+                    int n = client.read(buf, avail < (int)sizeof(buf) ? avail : (int)sizeof(buf));
+                    if (n > 0) reader.feed(buf, (size_t)n);
+                } else {
+                    delay(4);
+                }
+                while (!ended) {
+                    sp::WsReader::Event e = reader.next();
+                    if (e == sp::WsReader::None) break;
+                    if (e == sp::WsReader::Message) {
+                        session.onMessage(reader.isText(), reader.data().data(), reader.data().size());
+                    } else if (e == sp::WsReader::Ping) {
+                        hooks.writeRaw(sp::wsFrame(sp::kOpPong, reader.data().data(), reader.data().size()));
+                    } else if (e == sp::WsReader::Pong) {
+                        // nothing to do
+                    } else {
+                        ended = true;  // a close frame or a violation of the framing
+                    }
+                    if (session.closed()) ended = true;
+                }
+                session.tick();
+                if (session.closed()) ended = true;
+                gSink->setClock(session.hasClock(), session.hasClock() ? -session.localTimeOfServer(0) : 0);
+                // the volume, the mute and the delay were changed on the device (the web page): the server is told
+                uint32_t version = state::settingsVersion();
+                if (version != settingsSeen) {
+                    settingsSeen = version;
+                    spk::Settings cur = state::settings();
+                    if (cur.volume != player.volume()) player.setVolume(cur.volume);
+                    if (cur.muted != player.muted()) player.setMuted(cur.muted);
+                    if (cur.outputDelayMs != player.outputDelayMs()) player.setOutputDelayMs(cur.outputDelayMs);
+                    gSink->setOutputDelayMs(cur.outputDelayMs);
+                }
+                // a server that was reachable a moment ago but whose frames stopped is found by the idle limit of the session
+                uint32_t now = millis();
+                if (now - lastPublish >= 500) {
+                    lastPublish = now;
+                    static const char* names[] = {"idle", "waiting for server/init", "handshaking", "waiting for hello", "waiting for activation", "active", "closed"};
+                    link.phase = names[(int)session.phase()];
+                    link.server = session.serverName();
+                    link.role = session.roleActive();
+                    link.playback = session.playback();
+                    link.clock = session.hasClock();
+                    link.frames = session.frames();
+                    link.streaming = player.streaming();
+                    link.chunks = player.stats().chunks;
+                    link.dropped = player.stats().dropped;
+                    link.overflow = player.stats().overflow;
+                    link.minBufferMs = player.minBufferMs();
+                    SpeakerSink::Snapshot snap = gSink->snapshot();
+                    link.rate = snap.rate;
+                    link.playing = snap.playing;
+                    link.queuedMs = snap.queuedMs;
+                    link.errorUs = snap.stats.errorMicros;
+                    link.softInserted = snap.stats.softInserted;
+                    link.softDropped = snap.stats.softDropped;
+                    link.resyncs = snap.stats.resyncs;
+                    link.underruns = snap.stats.underruns;
+                    link.lateDropped = snap.stats.lateDropped;
+                    state::publishLink(link);
+                }
+                // a second server that connects meanwhile is turned away (one server at a time)
+                if (gServer.hasClient()) {
+                    WiFiClient extra = gServer.available();
+                    extra.stop();
+                }
+            }
+            if (session.closed()) {
+                link.lastClose = session.closeReason();
+            } else if (!client.connected()) {
+                link.lastClose = "the server closed the connection";
+            } else if (hooks.failed()) {
+                link.lastClose = "the server does not read";
+            } else {
+                link.lastClose = "closed by the server";
+            }
+            session.onDisconnected();
+            gSink->end();
+            gSink->setClock(false, 0);
+        }
+    }
+    client.stop();
+    link.connected = false;
+    link.phase = "idle";
+    link.role = link.playback = link.clock = link.streaming = link.playing = false;
+    state::publishLink(link);
+}
+
+void task(void*) {
+    gServer.begin();
+    gServer.setNoDelay(true);
+    state::Link idle;
+    idle.phase = "idle";
+    idle.clientId = gClientId;
+    state::publishLink(idle);
+    while (true) {
+        WiFiClient client = gServer.available();
+        if (client) {
+            serve(client);
+        } else {
+            delay(20);
+        }
+    }
+}
+
+}  // namespace
+
+const char* clientId() { return gClientId.c_str(); }
+
+void start() {
+    static bool started = false;
+    if (started) return;
+    started = true;
+    gSink = new SpeakerSink();
+    audio_out::setSource(gSink);
+    store::loadIdentity(gPrivate, gPublic);
+    gClientId = sp::base64UrlEncode(gPublic, 32);
+#if CONFIG_FREERTOS_UNICORE
+    xTaskCreate(task, "sendspin", 16384, nullptr, 3, nullptr);
+#else
+    xTaskCreatePinnedToCore(task, "sendspin", 16384, nullptr, 3, nullptr, 0);
+#endif
+}
+
+}  // namespace sendspin_server

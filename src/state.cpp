@@ -6,12 +6,15 @@ namespace state {
 
 namespace {
 SemaphoreHandle_t gSettingsMutex;
+SemaphoreHandle_t gLinkMutex;
+Link gLink;
 spk::Settings gSettings;
 uint32_t gVersion = 1;
 }  // namespace
 
 void init() {
     gSettingsMutex = xSemaphoreCreateMutex();
+    gLinkMutex = xSemaphoreCreateMutex();
     store::loadSettings(gSettings);
 }
 
@@ -39,6 +42,16 @@ void resetSettings() {
     Guard g(gSettingsMutex);
     gSettings = spk::Settings();
     gVersion++;
+}
+
+void publishLink(const Link& link) {
+    Guard g(gLinkMutex);
+    gLink = link;
+}
+
+Link link() {
+    Guard g(gLinkMutex);
+    return gLink;
 }
 
 }  // namespace state

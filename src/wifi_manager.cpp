@@ -4,6 +4,7 @@
 #include <ESPmDNS.h>
 #include <WiFi.h>
 
+#include "sendspin_server.h"
 #include "state.h"
 #include "store.h"
 
@@ -63,9 +64,13 @@ void startServices() {
         gHost = makeHostname(state::settings().deviceName);
         if (MDNS.begin(gHost.c_str())) {
             MDNS.addService("http", "tcp", 80);
+            MDNS.addService("sendspin", "tcp", sendspin_server::kPort);
+            MDNS.addServiceTxt("sendspin", "tcp", "path", sendspin_server::kPath);
+            MDNS.addServiceTxt("sendspin", "tcp", "name", state::settings().deviceName.c_str());
             gMdnsUp = true;
         }
     }
+    sendspin_server::start();
 }
 
 }  // namespace
@@ -74,6 +79,7 @@ void begin() {
     store::Wifi w = store::loadWifi();
     WiFi.persistent(false);
     WiFi.setAutoReconnect(true);
+    WiFi.setSleep(false);  // the modem sleep delays packets by up to 100 ms: audio needs a steady flow
     gHost = makeHostname(state::settings().deviceName);
     WiFi.setHostname(gHost.c_str());
     if (w.ssid.length() == 0) {
