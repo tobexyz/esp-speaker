@@ -55,3 +55,7 @@
 ## D11 (2026-12-14): the header names of the core must not clash with the Arduino core
 
 The first firmware build failed because `esp-sendspin-core/src/base64.h` hid the `base64.h` of the Arduino core (the WebServer library includes it). The header is now `sp_base64.h`. All header files of a library share one include path in the firmware build, so a generic name (`hash.h`, `json.h`, `clock.h`, ...) can clash the same way with a future core version; if one does, rename it with the `sp_` prefix, or move the headers into a folder `sendspin/`.
+
+## D12 (2026-12-14): the DAC reset pin is GPIO21 (answers open point O2)
+
+First test on the board: "Failed to initialize I2C interface!" - the DAC did not answer on I2C. The variant `yb_esp32s3_dac` of the Arduino core defines `TLV_RESET = 21` (solder bridge, closed by default) and `TLV_INT = 48` (bridge open by default); the example of the DAC library pulses the reset pin before the start. The board file now does the same (low 10 ms, high 20 ms), then probes the address 0x18 and says what it found.

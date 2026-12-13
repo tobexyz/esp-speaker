@@ -1,5 +1,5 @@
 // The board YB-ESP32-S3-DAC (https://github.com/yellobyte/YB-ESP32-S3-DAC): ESP32-S3 with a TLV320DAC3101 stereo DAC, a stereo class-D speaker amplifier and a
-// 3.5 mm headphone jack. The DAC is on I2C (address 0x18, SDA GPIO8, SCL GPIO9) and gets its clock from the bit clock of the I2S bus (no MCLK needed).
+// 3.5 mm headphone jack. The DAC is on I2C (address 0x18, SDA GPIO8, SCL GPIO9, reset GPIO21) and gets its clock from the bit clock of the I2S bus (no MCLK needed).
 #include <Arduino.h>
 #include <TLV320DAC3101.h>
 #include <Wire.h>
@@ -26,7 +26,19 @@ public:
 
     bool init(int sampleRate) override {
         ready_ = false;
+        // The reset pin of the DAC is wired to GPIO21 (solder bridge TLV_RESET, closed by default) and holds the chip in reset until it is released: without this
+        // the DAC does not answer on I2C ("Failed to initialize I2C interface").
+        pinMode(kReset, OUTPUT);
+        digitalWrite(kReset, LOW);
+        delay(10);
+        digitalWrite(kReset, HIGH);
+        delay(20);
         Wire.begin(kSda, kScl);
+        Wire.beginTransmission(kAddress);
+        if (Wire.endTransmission() != 0) {
+            error_ = "the DAC does not answer on I2C (address 0x18, SDA GPIO8, SCL GPIO9, reset GPIO21: is the solder bridge TLV_RESET closed?)";
+            return false;
+        }
         tlv320_init_config_t cfg;
         cfg.sample_frequency = (float)sampleRate;
         cfg.i2s_format = TLV320DAC3100_FORMAT_I2S;
@@ -65,6 +77,8 @@ public:
 private:
     static const int kSda = 8;
     static const int kScl = 9;
+    static const int kReset = 21;
+    static const uint8_t kAddress = 0x18;
 
     void applyVolume() {
         uint8_t reg = (uint8_t)spk::volumeRegister(volume_);
