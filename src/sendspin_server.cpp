@@ -6,6 +6,7 @@
 
 #include "audio_out.h"
 #include "role_player.h"
+#include "session.h"
 #include "sp_base64.h"
 #include "speaker_sink.h"
 #include "state.h"
