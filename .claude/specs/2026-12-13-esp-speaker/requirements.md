@@ -5,7 +5,7 @@
 ## Goal
 
 An ESP32 board that plays the audio of a Sendspin server (YAACC, Music Assistant, the reference server) in sync with the other speakers of the group: the **`player@v1` role** of the
-Sendspin specification (<https://github.com/Sendspin-Protocol/spec>, section *Player messages*, *Playback synchronization*). The first board is the
+Sendspin specification (<https://www.sendspin-audio.com/>, sections *Player messages* and *Playback synchronization*). The first board is the
 **YB-ESP32-S3-DAC** (<https://github.com/yellobyte/YB-ESP32-S3-DAC>); other boards come later and must not need a rewrite.
 
 ## Requirements
