@@ -123,12 +123,20 @@ void serve(WiFiClient client) {
             std::string lastPhase;
             bool lastStreaming = false, lastPlayback = false;
             uint32_t lastUnderruns = 0, lastResyncs = 0;
+            // the flow of the data, to see a stall: bytes in the last 5 s, the longest wait between two reads
+            uint32_t rxBytes = 0, maxGap = 0, lastRx = millis(), rxReport = millis();
             while (!ended && client.connected() && !hooks.failed()) {
                 int avail = client.available();
                 if (avail > 0) {
                     uint8_t buf[2048];
                     int n = client.read(buf, avail < (int)sizeof(buf) ? avail : (int)sizeof(buf));
-                    if (n > 0) reader.feed(buf, (size_t)n);
+                    if (n > 0) {
+                        uint32_t t = millis();
+                        if (t - lastRx > maxGap) maxGap = t - lastRx;
+                        lastRx = t;
+                        rxBytes += (uint32_t)n;
+                        reader.feed(buf, (size_t)n);
+                    }
                 } else {
                     delay(1);
                 }
@@ -158,6 +166,18 @@ void serve(WiFiClient client) {
                     if (cur.muted != player.muted()) player.setMuted(cur.muted);
                     if (cur.outputDelayMs != player.outputDelayMs()) player.setOutputDelayMs(cur.outputDelayMs);
                     gSink->setOutputDelayMs(cur.outputDelayMs);
+                }
+                if (millis() - rxReport >= 5000) {
+                    uint32_t t = millis();
+                    if (t - lastRx > maxGap) maxGap = t - lastRx;
+                    if (player.streaming()) {
+                        SpeakerSink::Snapshot snap = gSink->snapshot();
+                        event_log::add("rx %lu KB in %lu ms, longest wait %lu ms, queued %d ms, rssi %d", (unsigned long)(rxBytes / 1024), (unsigned long)(t - rxReport),
+                                       (unsigned long)maxGap, snap.queuedMs, WiFi.RSSI());
+                    }
+                    rxBytes = 0;
+                    maxGap = 0;
+                    rxReport = t;
                 }
                 // a server that was reachable a moment ago but whose frames stopped is found by the idle limit of the session
                 uint32_t now = millis();
