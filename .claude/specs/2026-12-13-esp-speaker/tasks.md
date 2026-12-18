@@ -14,3 +14,10 @@
 - [ ] 8. Interoperability: the real YAACC server against the host build; then the real board with YAACC (play, pause, seek, volume, mute, a second speaker in the group).
 - [ ] 9. The hardware checklist (see design, Testing): 1 hour of playback, sync against another speaker (O5), Wi-Fi interruption, format change.
 - [~] 10. Next steps: pairing (D5), ~~FLAC (D6)~~ *(done 2026-12-14, D14, not yet heard on the board)*, more than one server (O6), other boards.
+
+## Moving the shared device code to esp-device-kit (2026-12-18, branch `feat/use-device-kit`)
+
+Step 1 and 2 of `esp-device-kit/.claude/specs/2026-12-18-device-kit/design.md`: the test tone, the volume curve, the event log, the board (`board.h`, `board_yb_esp32_s3_dac`), the audio output (`audio_out`) and the sink
+(`speaker_sink`) moved to the kit. What changed here: `state` gives the audio output its controls (`audio_out::setControls`) whenever the settings change, `sendspin_server` gives the sink an observer (`SettingsObserver`) that stores the volume,
+mute and output delay of the server's commands in the settings, `state::Guard` is the kit's `kit::Guard`. `lib_deps` pins the kit by commit. Not changed: pages, API, settings in flash, the Sendspin glue.
+Open until the owner has tried it: [ ] the sound, the sync and the volume commands from the server on the two boards (same as before).

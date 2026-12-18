@@ -6,21 +6,13 @@
 
 #include <string>
 
+#include "kit_guard.h"
 #include "speaker_settings.h"
 
 namespace state {
 
-/// A scoped lock of a FreeRTOS mutex.
-class Guard {
-public:
-    explicit Guard(SemaphoreHandle_t m) : m_(m) { xSemaphoreTake(m_, portMAX_DELAY); }
-    ~Guard() { xSemaphoreGive(m_); }
-
-private:
-    SemaphoreHandle_t m_;
-    Guard(const Guard&) = delete;
-    Guard& operator=(const Guard&) = delete;
-};
+/// A scoped lock of a FreeRTOS mutex (from esp-device-kit).
+using Guard = kit::Guard;
 
 void init();
 

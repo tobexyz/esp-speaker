@@ -34,7 +34,7 @@ the error in milliseconds, corrections, underruns). The device takes FLAC (about
 
 ## Tests
 
-The settings, the test tone and the volume curve are plain C++ and are tested on the computer (the core library comes from a folder `../esp-sendspin-core` or from GitHub):
+The settings are plain C++ and are tested on the computer (the core library comes from a folder `../esp-sendspin-core` or from GitHub; the test tone and the volume curve are tested in esp-device-kit):
 
 ```
 cmake -S . -B build && cmake --build build && ctest --test-dir build --output-on-failure
@@ -42,6 +42,9 @@ cmake -S . -B build && cmake --build build && ctest --test-dir build --output-on
 
 The first board is the [YB-ESP32-S3-DAC](https://github.com/yellobyte/YB-ESP32-S3-DAC) (ESP32-S3 with a TLV320DAC3101 stereo DAC, a class-D speaker amplifier and a
 headphone output). Other boards are meant to be supported later; the board is behind a small interface.
+
+The board, the audio output (I2S), the sink with the ring buffer, the event log, the test tone and the volume curve are in [esp-device-kit](https://github.com/tobexyz/esp-device-kit),
+which this firmware shares with [esp-multiroom-server](https://github.com/tobexyz/esp-multiroom-server). The Wi-Fi, store and web code follow.
 
 Sister project: [esp-musicvisualizer](https://github.com/tobexyz/esp-musicvisualizer), a visualizer for Sendspin on an LED strip.
 

@@ -25,6 +25,36 @@ WiFiServer gServer(kPort);
 std::string gLastClose;  // why the last connection ended: kept over the connections
 SpeakerSink* gSink = nullptr;
 
+// The commands of the server for the volume, the mute and the output delay are stored in the settings, which the audio output follows.
+class SettingsObserver : public SinkObserver {
+public:
+    void onVolume(int percent) override {
+        if (state::settings().volume == percent) return;
+        sp::Json patch = sp::Json::object();
+        patch.set("volume", sp::Json::integer(percent));
+        apply(patch);
+    }
+    void onMuted(bool muted) override {
+        if (state::settings().muted == muted) return;
+        sp::Json patch = sp::Json::object();
+        patch.set("muted", sp::Json::boolean(muted));
+        apply(patch);
+    }
+    void onOutputDelayMs(int ms) override {
+        if (state::settings().outputDelayMs == ms) return;
+        sp::Json patch = sp::Json::object();
+        patch.set("outputDelayMs", sp::Json::integer(ms));
+        apply(patch);
+    }
+
+private:
+    static void apply(const sp::Json& patch) {
+        std::string err;
+        state::changeSettings(patch, &err);
+    }
+};
+SettingsObserver gSettingsObserver;
+
 class Hooks : public sp::SessionHooks {
 public:
     explicit Hooks(WiFiClient& client) : client_(client), failed_(false) {}
@@ -291,6 +321,7 @@ void start() {
     if (started) return;
     started = true;
     gSink = new SpeakerSink();
+    gSink->setObserver(&gSettingsObserver);
     audio_out::setSource(gSink);
     store::loadIdentity(gPrivate, gPublic);
     gClientId = sp::base64UrlEncode(gPublic, 32);
