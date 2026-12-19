@@ -6,6 +6,7 @@
 
 #include "audio_out.h"
 #include "event_log.h"
+#include "pairing.h"
 #include "role_player.h"
 #include "session.h"
 #include "sp_base64.h"
@@ -22,6 +23,7 @@ uint8_t gPrivate[32];
 uint8_t gPublic[32];
 std::string gClientId;
 WiFiServer gServer(kPort);
+volatile bool gDrop = false;  // set by the web server task, read by the serving task
 std::string gLastClose;  // why the last connection ended: kept over the connections
 SpeakerSink* gSink = nullptr;
 
@@ -63,6 +65,7 @@ public:
     void sendBinary(const uint8_t* data, size_t len) override { write(sp::wsFrame(sp::kOpBinary, data, len)); }
     int64_t nowMicros() override { return esp_timer_get_time(); }
     void randomBytes(uint8_t* out, size_t len) override { esp_fill_random(out, len); }
+    void recordsChanged() override { kit::pairing::saveRecords(); }
     void writeRaw(const std::vector<uint8_t>& bytes) { write(bytes); }
     bool failed() const { return failed_; }
 
@@ -136,6 +139,9 @@ void serve(WiFiClient client) {
             memcpy(cfg.staticPrivate, gPrivate, 32);
             memcpy(cfg.staticPublic, gPublic, 32);
             cfg.allowUnpaired = settings.allowUnpaired;
+            memcpy(cfg.pairingPsk, kit::pairing::pairingPsk(), 32);
+            cfg.hasPairingPsk = true;
+            cfg.records = &kit::pairing::records();
             sp::PlayerConfig pc;
             pc.bufferCapacity = (uint32_t)(gSink->ringBytes() < SpeakerSink::kAnnouncedCapacity ? gSink->ringBytes() : SpeakerSink::kAnnouncedCapacity);
             pc.supportsFlac = true;  // about half of the bytes of PCM: the Wi-Fi link carries less
@@ -158,6 +164,11 @@ void serve(WiFiClient client) {
             // the flow of the data, to see a stall: bytes in the last 5 s, the longest wait between two reads
             uint32_t rxBytes = 0, maxGap = 0, lastRx = millis(), rxReport = millis();
             while (!ended && client.connected() && !hooks.failed()) {
+                if (gDrop) {  // a pairing was removed or the pairing key renewed on the page: the server has to connect again
+                    gDrop = false;
+                    gLastClose = "pairing changed on the device";
+                    break;
+                }
                 int avail = client.available();
                 if (avail > 0) {
                     uint8_t buf[2048];
@@ -218,6 +229,8 @@ void serve(WiFiClient client) {
                     static const char* names[] = {"idle", "waiting for server/init", "handshaking", "waiting for hello", "waiting for activation", "active", "closed"};
                     link.phase = names[(int)session.phase()];
                     link.server = session.serverName();
+                    link.paired = session.paired();
+                    link.pairingResult = session.pairingResult();
                     link.role = session.roleActive();
                     link.playback = session.playback();
                     link.clock = session.hasClock();
@@ -315,6 +328,8 @@ void task(void*) {
 }  // namespace
 
 const char* clientId() { return gClientId.c_str(); }
+
+void dropConnection() { gDrop = true; }
 
 void start() {
     static bool started = false;

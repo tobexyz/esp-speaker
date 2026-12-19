@@ -65,6 +65,8 @@ void handleStatus() {
     d.set("clock", sp::Json::boolean(l.clock));
     d.set("frames", sp::Json::integer(l.frames));
     d.set("lastClose", sp::Json::string(l.lastClose));
+    d.set("paired", sp::Json::boolean(l.paired));
+    d.set("pairingResult", sp::Json::string(l.pairingResult));
     d.set("clientId", sp::Json::string(sendspin_server::clientId()));
     d.set("streaming", sp::Json::boolean(l.streaming));
     d.set("chunks", sp::Json::integer(l.chunks));

@@ -22,12 +22,19 @@ std::vector<std::string> linesOf(const std::string& text) {
     return lines;
 }
 
+// The page as it was before the Pairing card existed: the comparisons below are about the split into parts, not about the card.
+kit::PageParts withoutPairing() {
+    kit::PageParts parts = kSpeakerPage;
+    parts.pairing = false;
+    return parts;
+}
+
 }  // namespace
 
 // The page of the speaker before it was split into the shared parts (esp-device-kit) and its own: the fixture is that page as it was.
 TEST(page_is_the_old_page_put_together_from_the_parts) {
     std::string before = readFile("index_before_device_kit.html");
-    std::string after = kit::assemblePage(kSpeakerPage);
+    std::string after = kit::assemblePage(withoutPairing());
     CHECK(before.size() > 10000);
 
     // everything before and after the script is the same, byte for byte
@@ -43,7 +50,12 @@ TEST(page_is_the_old_page_put_together_from_the_parts) {
 // (the helper $ is common, the variables of the page are the speaker's).
 TEST(script_has_every_line_of_the_old_script) {
     std::string before = readFile("index_before_device_kit.html");
-    std::string after = kit::assemblePage(kSpeakerPage);
+    std::string after = kit::assemblePage(withoutPairing());
+    // the one change to a line of the old script since the split: the status table says whether the session is paired
+    const std::string added = "['Session',l.paired?'paired (long-term key)':'unpaired'],";
+    size_t at = after.find(added);
+    CHECK(at != std::string::npos);
+    if (at != std::string::npos) after.erase(at, added.size());
     std::vector<std::string> oldLines = linesOf(before), newLines = linesOf(after);
 
     const std::string common = "const $=id=>document.getElementById(id);";
@@ -66,11 +78,19 @@ TEST(script_has_every_line_of_the_old_script) {
 }
 
 TEST(the_common_script_comes_first) {
-    std::string after = kit::assemblePage(kSpeakerPage);
+    std::string after = kit::assemblePage(withoutPairing());
     size_t common = after.find("const $=id=>document.getElementById(id);\n");
     size_t jget = after.find("async function jget(");
     size_t own = after.find("let S={},timer=null,pend={};\n");
     size_t fill = after.find("function fill(s)");
     CHECK(common != std::string::npos && common < jget);
     CHECK(jget < own && own < fill);  // what the speaker's script uses is defined by then (function declarations are hoisted anyway)
+}
+
+// The page the device serves has the Pairing card of the kit.
+TEST(the_speaker_page_has_the_pairing_card) {
+    std::string page = kit::assemblePage(kSpeakerPage);
+    CHECK(page.find("id=\"pairCard\"") != std::string::npos);
+    CHECK(page.find("async function loadPairing") != std::string::npos);
+    CHECK(page.find("Allow any server") != std::string::npos);  // the unpaired switch is still the speaker's own setting
 }

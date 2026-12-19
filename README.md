@@ -28,9 +28,21 @@ The web page has the same layout and style as that of esp-musicvisualizer.
 
 ## Playing music
 
-The device announces itself as `_sendspin._tcp` (port 8928, path `/sendspin`) and a Sendspin server (YAACC: *Receivers*, it is found by itself) connects to it. The first version has no
-pairing: any server on the network may use it (switch **Allow any server** off in the System tab to refuse all). The **Status** tab shows the connection and the synchronisation (queued audio,
-the error in milliseconds, corrections, underruns). The device takes FLAC (about half of the data of PCM, better on a weak Wi-Fi link) and PCM, 16 bit, 44.1 and 48 kHz; the server converts what it plays.
+The device announces itself as `_sendspin._tcp` (port 8928, path `/sendspin`) and a Sendspin server (YAACC: *Receivers*, it is found by itself) connects to it. The **Status** tab shows
+the connection and the synchronisation (queued audio, the error in milliseconds, corrections, underruns). The device takes FLAC (about half of the data of PCM, better on a weak Wi-Fi link)
+and PCM, 16 bit, 44.1 and 48 kHz; the server converts what it plays.
+
+## Pairing
+
+The connection is always encrypted. Without pairing nobody proves who the server is, so by default any server on the network may use the speaker (**Allow any server** in the System tab, on).
+To let only your server play, pair it, then switch **Allow any server** off:
+
+1. System tab, **Pairing** card: copy the **token** (`SP:0...`).
+2. Enter the token at the server: YAACC (*Settings > Sendspin*, paired devices, add), the web page of esp-multiroom-server, or any Sendspin server that supports the pairing PSK method.
+3. The server and the speaker keep a shared secret (a long-term PSK). The **Status** tab then shows *Session: paired*. The speaker keeps up to 8 pairings; **Unpair** on the card removes one.
+
+The token is a secret of this device (anyone who has it can pair a server with it); **New token** makes another one and does not unpair the servers that are paired. A factory reset erases the
+pairings and keeps the token. Pairing with a code (static, dynamic) is not implemented yet.
 
 ## Tests
 

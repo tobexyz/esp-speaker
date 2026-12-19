@@ -33,6 +33,8 @@ struct Link {
     bool clock = false;
     uint32_t frames = 0;
     std::string lastClose;
+    bool paired = false;         // the session is keyed by a long-term PSK (the server is paired with this device)
+    std::string pairingResult;   // paired, unpaired, aborted, timeout: what the server did last about pairing
     std::string clientId;
     // the player
     bool streaming = false;

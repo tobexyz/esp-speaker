@@ -6,6 +6,7 @@
 #include "board.h"
 #include "event_log.h"
 #include "kit_config.h"
+#include "pairing.h"
 #include "sendspin_server.h"
 #include "state.h"
 #include "web_server.h"
@@ -34,6 +35,7 @@ void configureKit() {
         MDNS.addServiceTxt("sendspin", "tcp", "path", sendspin_server::kPath);
         MDNS.addServiceTxt("sendspin", "tcp", "name", state::settings().deviceName.c_str());
     };
+    hooks.pairingChanged = [] { sendspin_server::dropConnection(); };
     hooks.onNetworkReady = [] { sendspin_server::start(); };
     kit::begin(config, hooks);
 }
@@ -46,6 +48,7 @@ void setup() {
     Serial.println();
     Serial.println("esp-speaker " FW_VERSION " on " + String(board::current().name()));
     configureKit();  // first: the store needs its namespace
+    kit::pairing::begin();
     event_log::begin();
     state::init();
     audio_out::begin();

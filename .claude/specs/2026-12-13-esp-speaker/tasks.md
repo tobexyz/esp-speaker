@@ -13,7 +13,7 @@
       *Done 2026-12-14 (the part that receives music: 2026-12-14 too, CI green, not tried on the board): the Sendspin listener and the mDNS announcement, the player role with the sync controller, the ring in PSRAM (1 MiB), the DMA timing (`on_sent`), the switch of the rate (44.1/48 kHz). The Wi-Fi manager with the captive portal (open network `Speaker-XXXX`), the web server and page (same layout and CSS as esp-musicvisualizer: Status, Audio, Wi-Fi, System), NVS, settings, OTA. Open: the first run against YAACC (task 8).*
 - [ ] 8. Interoperability: the real YAACC server against the host build; then the real board with YAACC (play, pause, seek, volume, mute, a second speaker in the group).
 - [ ] 9. The hardware checklist (see design, Testing): 1 hour of playback, sync against another speaker (O5), Wi-Fi interruption, format change.
-- [~] 10. Next steps: pairing (D5), ~~FLAC (D6)~~ *(done 2026-12-14, D14, not yet heard on the board)*, more than one server (O6), other boards.
+- [~] 10. Next steps: pairing (D5: **Pairing PSK done 2026-12-19** on branch feat/pairing, code pairing open), ~~FLAC (D6)~~ *(done 2026-12-14, D14, not yet heard on the board)*, more than one server (O6), other boards.
 
 ## Moving the shared device code to esp-device-kit (2026-12-18, branch `feat/use-device-kit`)
 
