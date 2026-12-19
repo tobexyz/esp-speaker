@@ -21,3 +21,7 @@ Step 1 and 2 of `esp-device-kit/.claude/specs/2026-12-18-device-kit/design.md`: 
 (`speaker_sink`) moved to the kit. What changed here: `state` gives the audio output its controls (`audio_out::setControls`) whenever the settings change, `sendspin_server` gives the sink an observer (`SettingsObserver`) that stores the volume,
 mute and output delay of the server's commands in the settings, `state::Guard` is the kit's `kit::Guard`. `lib_deps` pins the kit by commit. Not changed: pages, API, settings in flash, the Sendspin glue.
 Open until the owner has tried it: [ ] the sound, the sync and the volume commands from the server on the two boards (same as before).
+
+Step 3 (2026-12-19): the settings store (`store`) and the Wi-Fi manager (`wifi_manager`) moved to the kit too. `main.cpp` gives the kit its `Config` (names: "ESP Speaker", `esp-speaker`, `Speaker-XXXX`, the store namespace `speaker`, which is kept
+so that a board that is updated keeps its network, its key and its settings; `resetKeys` = `settings`) and its `Hooks` (device name, "a stream runs", the Sendspin mDNS service, the start of the Sendspin listener). `state.cpp` reads and writes
+the settings JSON under the key `settings` through the kit's store. Open until tried on a board: [ ] first start without a network (setup network `Speaker-XXXX` and portal), [ ] joining a network, [ ] an update over the old firmware keeps the network and the name, [ ] roaming between two access points, [ ] factory reset.

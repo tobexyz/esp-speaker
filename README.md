@@ -44,7 +44,7 @@ The first board is the [YB-ESP32-S3-DAC](https://github.com/yellobyte/YB-ESP32-S
 headphone output). Other boards are meant to be supported later; the board is behind a small interface.
 
 The board, the audio output (I2S), the sink with the ring buffer, the event log, the test tone and the volume curve are in [esp-device-kit](https://github.com/tobexyz/esp-device-kit),
-which this firmware shares with [esp-multiroom-server](https://github.com/tobexyz/esp-multiroom-server). The Wi-Fi, store and web code follow.
+which this firmware shares with [esp-multiroom-server](https://github.com/tobexyz/esp-multiroom-server). The settings store, the Wi-Fi manager (setup portal, best access point, roaming) are there too; the web code follows.
 
 Sister project: [esp-musicvisualizer](https://github.com/tobexyz/esp-musicvisualizer), a visualizer for Sendspin on an LED strip.
 

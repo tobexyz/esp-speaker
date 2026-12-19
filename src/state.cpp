@@ -12,6 +12,21 @@ Link gLink;
 spk::Settings gSettings;
 uint32_t gVersion = 1;
 
+// The settings are one JSON text under one key of the store.
+const char* kSettingsKey = "settings";
+
+void loadSettings(spk::Settings& out) {
+    out = spk::Settings();
+    String text = store::getString(kSettingsKey, "");
+    if (text.length() == 0) return;
+    sp::Json json;
+    if (!sp::Json::parse(text.c_str(), text.length(), json)) return;
+    spk::Settings loaded;
+    if (loaded.apply(json, nullptr)) out = loaded;  // a damaged or out of range value: all the defaults
+}
+
+void saveSettings(const spk::Settings& settings) { store::putString(kSettingsKey, settings.toJson(true).dump().c_str()); }
+
 // What the audio output follows: the output, the volume and the mute of the settings (the output code is in esp-device-kit and knows no settings).
 void publishControls(const spk::Settings& s) {
     audio_out::Controls c;
@@ -25,7 +40,7 @@ void publishControls(const spk::Settings& s) {
 void init() {
     gSettingsMutex = xSemaphoreCreateMutex();
     gLinkMutex = xSemaphoreCreateMutex();
-    store::loadSettings(gSettings);
+    loadSettings(gSettings);
     publishControls(gSettings);
 }
 
@@ -46,7 +61,7 @@ bool changeSettings(const sp::Json& patch, std::string* err) {
     gSettings = next;
     gVersion++;
     publishControls(gSettings);
-    store::saveSettings(gSettings);
+    saveSettings(gSettings);
     return true;
 }
 
