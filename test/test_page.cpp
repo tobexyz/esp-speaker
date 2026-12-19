@@ -1,0 +1,76 @@
+#include <algorithm>
+#include <fstream>
+#include <sstream>
+
+#include "check.h"
+#include "speaker_page.h"
+
+namespace {
+
+std::string readFile(const char* name) {
+    std::ifstream in(std::string(FIXTURE_DIR) + "/" + name, std::ios::binary);
+    std::stringstream ss;
+    ss << in.rdbuf();
+    return ss.str();
+}
+
+std::vector<std::string> linesOf(const std::string& text) {
+    std::vector<std::string> lines;
+    std::stringstream ss(text);
+    std::string line;
+    while (std::getline(ss, line)) lines.push_back(line);
+    return lines;
+}
+
+}  // namespace
+
+// The page of the speaker before it was split into the shared parts (esp-device-kit) and its own: the fixture is that page as it was.
+TEST(page_is_the_old_page_put_together_from_the_parts) {
+    std::string before = readFile("index_before_device_kit.html");
+    std::string after = kit::assemblePage(kSpeakerPage);
+    CHECK(before.size() > 10000);
+
+    // everything before and after the script is the same, byte for byte
+    size_t b = before.find("<script>\n"), a = after.find("<script>\n");
+    CHECK(b != std::string::npos && a == b);
+    CHECK_EQ(after.substr(0, a), before.substr(0, b));
+    size_t be = before.find("</script></body></html>"), ae = after.find("</script></body></html>");
+    CHECK_EQ(after.substr(ae), before.substr(be));
+    CHECK(ae - a > 5000);  // the script is there
+}
+
+// The script is the same statements in a different order (the common ones first): the same lines, except for the one line that was split in two
+// (the helper $ is common, the variables of the page are the speaker's).
+TEST(script_has_every_line_of_the_old_script) {
+    std::string before = readFile("index_before_device_kit.html");
+    std::string after = kit::assemblePage(kSpeakerPage);
+    std::vector<std::string> oldLines = linesOf(before), newLines = linesOf(after);
+
+    const std::string common = "const $=id=>document.getElementById(id);";
+    const std::string own = "let S={},timer=null,pend={};";
+    auto take = [](std::vector<std::string>& v, const std::string& line) {
+        auto it = std::find(v.begin(), v.end(), line);
+        bool found = it != v.end();
+        if (found) v.erase(it);
+        return found;
+    };
+    CHECK(take(newLines, common));
+    CHECK(take(newLines, own));
+    newLines.push_back(common + own);
+
+    CHECK_EQ(oldLines.size(), newLines.size());
+    std::sort(oldLines.begin(), oldLines.end());
+    std::sort(newLines.begin(), newLines.end());
+    CHECK(oldLines == newLines);
+    CHECK_EQ(after.size(), before.size() + 1);  // the one more line break of the split line
+}
+
+TEST(the_common_script_comes_first) {
+    std::string after = kit::assemblePage(kSpeakerPage);
+    size_t common = after.find("const $=id=>document.getElementById(id);\n");
+    size_t jget = after.find("async function jget(");
+    size_t own = after.find("let S={},timer=null,pend={};\n");
+    size_t fill = after.find("function fill(s)");
+    CHECK(common != std::string::npos && common < jget);
+    CHECK(jget < own && own < fill);  // what the speaker's script uses is defined by then (function declarations are hoisted anyway)
+}

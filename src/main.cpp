@@ -26,6 +26,8 @@ void configureKit() {
     config.resetKeys = kResetKeys;
     kit::Hooks hooks;
     hooks.deviceName = [] { return state::settings().deviceName; };
+    hooks.webPassword = [] { return state::settings().webPassword; };
+    hooks.resetSettings = [] { state::resetSettings(); };
     hooks.busy = [] { return state::link().streaming; };
     hooks.onMdnsStarted = [] {
         MDNS.addService("sendspin", "tcp", sendspin_server::kPort);

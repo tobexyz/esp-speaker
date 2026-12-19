@@ -1,8 +1,4 @@
-// The page of the web UI (one file, no external resources: it must work on the setup network without internet). Same layout and style as the page of esp-musicvisualizer.
-#pragma once
-#include <Arduino.h>
-
-static const char INDEX_HTML[] PROGMEM = R"HTML(<!doctype html>
+<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ESP Speaker</title>
 <style>
@@ -105,4 +101,4 @@ async function status(){try{const s=await jget('/api/status');const a=s.audio;
  $('log').textContent=(s.log||[]).slice().reverse().join('\n');
  $('wnow').textContent=s.wifi.ssid?'Connected to '+s.wifi.ssid:(s.wifi.ap?'Not connected. Setup network: '+s.wifi.ap:'Not connected');$('hostline').textContent=s.wifi.host+'.local'}catch(e){$('connText').textContent='no answer'}}
 jget('/api/settings').then(fill);status();setInterval(status,2000);
-</script></body></html>)HTML";
+</script></body></html>
