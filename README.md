@@ -42,7 +42,13 @@ To let only your server play, pair it, then switch **Allow any server** off:
 3. The server and the speaker keep a shared secret (a long-term PSK). The **Status** tab then shows *Session: paired*. The speaker keeps up to 8 pairings; **Unpair** on the card removes one.
 
 The token is a secret of this device (anyone who has it can pair a server with it); **New token** makes another one and does not unpair the servers that are paired. A factory reset erases the
-pairings and keeps the token. Pairing with a code (static, dynamic) is not implemented yet.
+pairings and keeps the token.
+
+**Pairing with the code instead of the token.** The Pairing card also shows a **pairing code** (8 digits, made on the first start, kept by a factory reset; **New code** replaces it) and the state of the
+**pairing window**. To pair with it, hold the **BOOT button for two seconds** (the window is open for five minutes; holding again closes it), choose the *static pairing code* at the server and type the digits.
+The server and the speaker prove to each other that they know the code (CPace, nothing of it is sent), then agree on the long-term PSK. Five wrong codes use the window up; hold BOOT again for a new one.
+While a server waits for the window, the Status tab says so. Anyone who sees the code can pair while the window is open, so open it only when you pair. (The dynamic code, where the speaker tells you a new
+code each time, is not implemented yet.)
 
 ## Tests
 

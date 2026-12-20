@@ -142,6 +142,10 @@ void serve(WiFiClient client) {
             memcpy(cfg.pairingPsk, kit::pairing::pairingPsk(), 32);
             cfg.hasPairingPsk = true;
             cfg.records = &kit::pairing::records();
+            if (kit::pairing::codeAvailable()) {  // the static pairing code needs the BOOT button: it opens the pairing window
+                cfg.staticCode = kit::pairing::staticCode();
+                cfg.window = &kit::pairing::window();
+            }
             sp::PlayerConfig pc;
             pc.bufferCapacity = (uint32_t)(gSink->ringBytes() < SpeakerSink::kAnnouncedCapacity ? gSink->ringBytes() : SpeakerSink::kAnnouncedCapacity);
             pc.supportsFlac = true;  // about half of the bytes of PCM: the Wi-Fi link carries less
@@ -231,6 +235,8 @@ void serve(WiFiClient client) {
                     link.server = session.serverName();
                     link.paired = session.paired();
                     link.pairingResult = session.pairingResult();
+                    link.awaitingGesture = session.awaitingGesture();
+                    link.codeAttempt = session.codeAttempt();
                     link.role = session.roleActive();
                     link.playback = session.playback();
                     link.clock = session.hasClock();
