@@ -51,8 +51,9 @@ TEST(page_is_the_old_page_put_together_from_the_parts) {
 TEST(script_has_every_line_of_the_old_script) {
     std::string before = readFile("index_before_device_kit.html");
     std::string after = kit::assemblePage(withoutPairing());
-    // the one change to a line of the old script since the split: the status table says whether the session is paired
-    const std::string added = "['Session',l.paired?'paired (long-term key)':'unpaired'],";
+    // the one change to a line of the old script since the split: the status table says whether the session is paired (or waits for the pairing window)
+    const std::string added =
+        "['Session',l.awaitingGesture?'a server wants to pair: hold the BOOT button for 2 s':l.codeAttempt?'pairing with the code…':l.paired?'paired (long-term key)':'unpaired'],";
     size_t at = after.find(added);
     CHECK(at != std::string::npos);
     if (at != std::string::npos) after.erase(at, added.size());
