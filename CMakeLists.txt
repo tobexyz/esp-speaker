@@ -23,7 +23,7 @@ if(NOT ESP_SENDSPIN_CORE_DIR)
 endif()
 
 set(ESP_DEVICE_KIT_DIR "" CACHE PATH "A checkout of esp-device-kit")
-set(ESP_DEVICE_KIT_TAG "08ad338f12a34507b302f2114ff6a0f8d6092050" CACHE STRING "The commit, branch or tag fetched when there is no checkout (the one platformio.ini has)")
+set(ESP_DEVICE_KIT_TAG "f3295cc71cb32610551e124c39fd3eb1bdbb88d5" CACHE STRING "The commit, branch or tag fetched when there is no checkout (the one platformio.ini has)")
 if(NOT ESP_DEVICE_KIT_DIR AND EXISTS ${CMAKE_SOURCE_DIR}/../esp-device-kit/src/web_page.h)
   set(ESP_DEVICE_KIT_DIR ${CMAKE_SOURCE_DIR}/../esp-device-kit)
 endif()
