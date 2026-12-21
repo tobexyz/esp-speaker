@@ -14,8 +14,17 @@ TEST(the_limit_is_above_two_clock_intervals_and_below_the_idle_limit_of_the_sess
     CHECK(spk::kStaleAfterMs < 20000);      // the session itself gives up after 20 s
 }
 
-TEST(a_new_connection_replaces_the_old_one_only_when_the_old_one_is_stale) {
-    CHECK(!spk::newConnectionTakesOver(true, 1000));
-    CHECK(spk::newConnectionTakesOver(true, 9000));
-    CHECK(!spk::newConnectionTakesOver(false, 9000));  // nobody is waiting
+TEST(a_new_connection_replaces_a_stale_one) {
+    CHECK(!spk::newConnectionTakesOver(true, 1000, true, true));
+    CHECK(spk::newConnectionTakesOver(true, 9000, true, true));
+    CHECK(spk::newConnectionTakesOver(true, 9000, false, false));  // silent and not even active: gone
+    CHECK(!spk::newConnectionTakesOver(false, 9000, true, false));  // nobody is waiting
+}
+
+TEST(a_new_connection_replaces_an_active_one_that_asks_for_no_playback) {
+    // the phone keeps a connection open to show the state of the speaker (activation without "playback"): a server that wants to play takes the place
+    CHECK(spk::newConnectionTakesOver(true, 100, true, false));
+    CHECK(!spk::newConnectionTakesOver(true, 100, true, true));    // a server that plays is not thrown out by a second one
+    CHECK(!spk::newConnectionTakesOver(true, 100, false, false));  // still in the handshake: it gets its chance
+    CHECK(!spk::newConnectionTakesOver(false, 100, true, false));
 }

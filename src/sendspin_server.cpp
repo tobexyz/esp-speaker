@@ -288,7 +288,7 @@ void serve(WiFiClient client) {
                 // a second server that connects meanwhile is turned away (one server at a time), unless the one that is served has gone quiet: a server that was
                 // restarted comes back at once instead of after the idle limit of the session
                 if (gServer.hasClient()) {
-                    if (spk::newConnectionTakesOver(true, millis() - lastRx)) {
+                    if (spk::newConnectionTakesOver(true, millis() - lastRx, session.phase() == sp::Session::Active, session.playback())) {
                         replaced = true;
                         ended = true;  // the one that waits is accepted by the loop of the task
                     } else {
@@ -298,7 +298,7 @@ void serve(WiFiClient client) {
                 }
             }
             if (replaced) {
-                link.lastClose = "replaced by a new connection (the old server was silent)";
+                link.lastClose = "replaced by a new connection (the old server was silent or asked for no playback)";
             } else if (session.closed()) {
                 link.lastClose = session.closeReason();
             } else if (!client.connected()) {
