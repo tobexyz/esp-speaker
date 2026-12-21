@@ -23,6 +23,20 @@ std::vector<std::string> linesOf(const std::string& text) {
 }
 
 // The page as it was before the Pairing card existed: the comparisons below are about the split into parts, not about the card.
+// What the speaker has added to its Audio tab since that page: the extra gain (a row, a line of text and a member of the list F of the script).
+std::string withoutGain(std::string page) {
+    const std::string row =
+        "  <div class=\"row\"><label for=\"gainDb\">Extra gain (dB)</label><input id=\"gainDb\" type=\"range\" min=\"0\" max=\"9\"><output></output></div>\n";
+    size_t at = page.find(row);
+    if (at != std::string::npos) {
+        size_t end = page.find("</small>\n", at + row.size());
+        page.erase(at, end + 9 - at);
+    }
+    size_t f = page.find("'muted','gainDb',");
+    if (f != std::string::npos) page.erase(f + 8, 9);
+    return page;
+}
+
 kit::PageParts withoutPairing() {
     kit::PageParts parts = kSpeakerPage;
     parts.systemCards = nullptr;
@@ -35,7 +49,7 @@ kit::PageParts withoutPairing() {
 // The page of the speaker before it was split into the shared parts (esp-device-kit) and its own: the fixture is that page as it was.
 TEST(page_is_the_old_page_put_together_from_the_parts) {
     std::string before = readFile("index_before_device_kit.html");
-    std::string after = kit::assemblePage(withoutPairing());
+    std::string after = withoutGain(kit::assemblePage(withoutPairing()));
     CHECK(before.size() > 10000);
 
     // everything before and after the script is the same, byte for byte
@@ -51,7 +65,7 @@ TEST(page_is_the_old_page_put_together_from_the_parts) {
 // (the helper $ is common, the variables of the page are the speaker's).
 TEST(script_has_every_line_of_the_old_script) {
     std::string before = readFile("index_before_device_kit.html");
-    std::string after = kit::assemblePage(withoutPairing());
+    std::string after = withoutGain(kit::assemblePage(withoutPairing()));
     // the one change to a line of the old script since the split: the status table says whether the session is paired (or waits for the pairing window)
     const std::string added =
         "['Session',l.awaitingGesture?'a server wants to pair: hold the BOOT button for 2 s':l.codeAttempt?'pairing with the code…':l.paired?'paired (long-term key)':'unpaired'],";
@@ -80,7 +94,7 @@ TEST(script_has_every_line_of_the_old_script) {
 }
 
 TEST(the_common_script_comes_first) {
-    std::string after = kit::assemblePage(withoutPairing());
+    std::string after = withoutGain(kit::assemblePage(withoutPairing()));
     size_t common = after.find("const $=id=>document.getElementById(id);\n");
     size_t jget = after.find("async function jget(");
     size_t own = after.find("let S={},timer=null,pend={};\n");

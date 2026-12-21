@@ -21,6 +21,23 @@ TEST(settings_defaults) {
     CHECK(s.webPassword.empty());
 }
 
+TEST(settings_extra_gain_of_the_output_is_zero_to_nine_decibels_and_off_by_default) {
+    spk::Settings s;
+    CHECK_EQ(s.gainDb, 0);  // the default of the device is not changed
+    std::string err;
+    CHECK(s.apply(parse("{\"gainDb\":6}"), &err));
+    CHECK_EQ(s.gainDb, 6);
+    CHECK(s.apply(parse("{\"gainDb\":9}"), &err));
+    CHECK(!s.apply(parse("{\"gainDb\":10}"), &err));
+    CHECK(err.find("gainDb") != std::string::npos);
+    CHECK(!s.apply(parse("{\"gainDb\":-1}"), &err));
+    CHECK(!s.apply(parse("{\"gainDb\":\"loud\"}"), &err));
+    CHECK_EQ(s.gainDb, 9);  // a wrong value changes nothing
+    spk::Settings back;
+    CHECK(back.apply(s.toJson(true), &err));
+    CHECK_EQ(back.gainDb, 9);
+}
+
 TEST(settings_patch_changes_only_what_it_names) {
     spk::Settings s;
     std::string err;

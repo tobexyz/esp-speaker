@@ -70,6 +70,7 @@ bool Settings::apply(const sp::Json& patch, std::string* error) {
     getInt(patch, "volume", 0, 100, next.volume, error, bad);
     getBool(patch, "muted", next.muted, error, bad);
     getInt(patch, "outputDelayMs", 0, 5000, next.outputDelayMs, error, bad);
+    getInt(patch, "gainDb", 0, 9, next.gainDb, error, bad);
     if (bad) return false;
     *this = next;
     return true;
@@ -88,6 +89,7 @@ sp::Json Settings::toJson(bool secrets) const {
     o.set("volume", sp::Json::integer(volume));
     o.set("muted", sp::Json::boolean(muted));
     o.set("outputDelayMs", sp::Json::integer(outputDelayMs));
+    o.set("gainDb", sp::Json::integer(gainDb));
     return o;
 }
 

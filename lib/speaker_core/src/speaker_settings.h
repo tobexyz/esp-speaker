@@ -17,6 +17,7 @@ struct Settings {
     int volume = 40;                 // 0 to 100
     bool muted = false;
     int outputDelayMs = 0;           // 0 to 5000: the delay of what is behind the DAC (external speakers, an amplifier)
+    int gainDb = 0;                  // 0 to 9: extra analog gain of the jack (headphone and line out) on top of the volume; 0 is what the DAC starts with
 
     /// Applies the members that {@code patch} has; every one is validated. Nothing changes if one is wrong. The password is only changed when
     /// {@code patch} names it.

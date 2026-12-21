@@ -21,6 +21,8 @@ static const char kSpeakerSections[] PROGMEM = R"HTML(<section id="status" class
   <div class="row"><label for="output">Output</label><select id="output"><option value="headphone">Headphones (3.5 mm jack)</option><option value="speaker">Loudspeakers (terminals)</option><option value="line">Line out (3.5 mm jack, fixed level)</option></select></div>
   <div class="row"><label for="volume">Volume</label><input id="volume" type="range" min="0" max="100"><output></output></div>
   <div class="row"><label for="muted">Mute</label><input id="muted" type="checkbox"></div>
+  <div class="row"><label for="gainDb">Extra gain (dB)</label><input id="gainDb" type="range" min="0" max="9"><output></output></div>
+  <small>Raises the output of the 3.5 mm jack (headphones and line out) above the full volume, for an amplifier that needs more level. 0 is the default. Above about 6 dB loud music may distort: raise it only as far as you need and keep the volume of the amplifier in mind.</small>
   <div class="row"><label for="outputDelayMs">Output delay (ms)</label><input id="outputDelayMs" type="number" min="0" max="5000"></div>
   <small>The delay of what is behind the DAC (an external amplifier or wireless speakers). The server sends the music earlier by this time, so that it stays in step with other speakers.</small>
  </div>
@@ -41,7 +43,7 @@ static const char kSpeakerDeviceCard[] PROGMEM = R"HTML( <div class="card"><h2>D
   <small>A new name applies after a restart.</small></div>
 )HTML";
 static const char kSpeakerScript[] PROGMEM = R"HTML(let S={},timer=null,pend={};
-const F=['output','volume','muted','outputDelayMs','deviceName','allowUnpaired'];
+const F=['output','volume','muted','gainDb','outputDelayMs','deviceName','allowUnpaired'];
 function fill(s){S=s;F.forEach(k=>{const e=$(k);if(!e||document.activeElement===e)return;if(e.type==='checkbox')e.checked=!!s[k];else e.value=s[k];const o=e.nextElementSibling;if(o&&o.tagName==='OUTPUT')o.textContent=s[k]});$('title').textContent=s.deviceName}
 F.forEach(k=>{const e=$(k);if(!e||k==='deviceName'||k==='allowUnpaired')return;e.oninput=e.onchange=()=>{const v=e.type==='checkbox'?e.checked:(e.type==='range'||e.type==='number')?+e.value:e.value;const o=e.nextElementSibling;if(o&&o.tagName==='OUTPUT')o.textContent=v;pend[k]=v;clearTimeout(timer);timer=setTimeout(saveAudio,300)}});
 async function saveAudio(){const p=pend;pend={};const r=await jpost('/api/settings',p);if(r.ok){msg('smsg','Saved','ok');fill(r.data.settings)}else msg('smsg',r.data.error||'Not saved','err')}

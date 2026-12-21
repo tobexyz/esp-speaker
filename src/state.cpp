@@ -33,6 +33,7 @@ void publishControls(const spk::Settings& s) {
     c.output = board::outputFromName(s.output.c_str());
     c.volume = s.volume;
     c.muted = s.muted;
+    c.gainDb = s.gainDb;
     audio_out::setControls(c);
 }
 }  // namespace

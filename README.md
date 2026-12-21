@@ -65,6 +65,13 @@ The firmware is built from three libraries (the layers are described in [esp-sen
 
 Sister project: [esp-musicvisualizer](https://github.com/tobexyz/esp-musicvisualizer), a visualizer for Sendspin on an LED strip.
 
+## Level: how loud it can be
+
+The volume (0 to 100 percent) is the analog volume of the DAC; 100 percent is 0 dB, the full output of the DAC. For an amplifier or a hi-fi system that needs more level, the Audio tab has
+**Extra gain (dB)**: 0 to 9 dB more on the driver of the 3.5 mm jack (*Headphones* and *Line out*; the loudspeaker amplifier is not affected). The default is 0. A level above about 6 dB can
+distort loud music; raise it only as far as you need. The other things that decide the level: the *Output* (headphones or line out), the volume of the server or app that plays and of the
+group, and the input level of the amplifier.
+
 ## Wi-Fi: several access points
 
 With several access points of the same network name the device joins the strongest one. While it is connected with a weak signal (below -65 dBm) it looks once a minute for another
