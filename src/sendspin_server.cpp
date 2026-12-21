@@ -6,6 +6,7 @@
 
 #include "audio_out.h"
 #include "event_log.h"
+#include "link_rules.h"
 #include "pairing.h"
 #include "role_player.h"
 #include "session.h"
@@ -162,6 +163,7 @@ void serve(WiFiClient client) {
             if (!rest.empty()) reader.feed((const uint8_t*)rest.data(), rest.size());
             uint32_t lastPublish = 0;
             bool ended = false;
+            bool replaced = false;  // a new connection waits and this one was silent: it is given up
             std::string lastPhase;
             bool lastStreaming = false, lastPlayback = false;
             uint32_t lastUnderruns = 0, lastResyncs = 0, lastDecodeErrors = 0;
@@ -283,13 +285,21 @@ void serve(WiFiClient client) {
                     link.aheadMs = session.hasClock() && gSink->lastChunkTimestamp() != 0 ? (gSink->lastChunkTimestamp() - session.serverNowMicros()) / 1000 : 0;
                     state::publishLink(link);
                 }
-                // a second server that connects meanwhile is turned away (one server at a time)
+                // a second server that connects meanwhile is turned away (one server at a time), unless the one that is served has gone quiet: a server that was
+                // restarted comes back at once instead of after the idle limit of the session
                 if (gServer.hasClient()) {
-                    WiFiClient extra = gServer.available();
-                    extra.stop();
+                    if (spk::newConnectionTakesOver(true, millis() - lastRx)) {
+                        replaced = true;
+                        ended = true;  // the one that waits is accepted by the loop of the task
+                    } else {
+                        WiFiClient extra = gServer.available();
+                        extra.stop();
+                    }
                 }
             }
-            if (session.closed()) {
+            if (replaced) {
+                link.lastClose = "replaced by a new connection (the old server was silent)";
+            } else if (session.closed()) {
                 link.lastClose = session.closeReason();
             } else if (!client.connected()) {
                 link.lastClose = "the server closed the connection";
