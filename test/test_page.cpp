@@ -32,6 +32,14 @@ std::string withoutGain(std::string page) {
         size_t end = page.find("</small>\n", at + row.size());
         page.erase(at, end + 9 - at);
     }
+    // the kit shows the reason of a failed firmware update since: the same line as before, with the reason
+    const std::string newer =
+        "const d=await r.json().catch(()=>({}));msg('mmsg',r.ok?'Updated. Restarting…':'The update failed'+(d.error?': '+d.error:''),r.ok?'ok':'err');if(r.ok)setTimeout(()=>location.reload(),8000)}"
+        "catch(e){msg('mmsg','The update failed: the device did not answer (the connection broke while the file was sent)','err')}};";
+    const std::string older =
+        "msg('mmsg',r.ok?'Updated. Restarting…':'The update failed',r.ok?'ok':'err');if(r.ok)setTimeout(()=>location.reload(),8000)}catch(e){msg('mmsg','The update failed','err')}};";
+    size_t u = page.find(newer);
+    if (u != std::string::npos) page.replace(u, newer.size(), older);
     size_t f = page.find("'muted','gainDb',");
     if (f != std::string::npos) page.erase(f + 8, 9);
     return page;
