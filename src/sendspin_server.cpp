@@ -12,7 +12,7 @@
 #include "sp_base64.h"
 #include "speaker_sink.h"
 #include "state.h"
-#include "store.h"
+#include "identity.h"
 #include "ws.h"
 
 namespace sendspin_server {
@@ -65,7 +65,7 @@ public:
     void sendBinary(const uint8_t* data, size_t len) override { write(sp::wsFrame(sp::kOpBinary, data, len)); }
     int64_t nowMicros() override { return esp_timer_get_time(); }
     void randomBytes(uint8_t* out, size_t len) override { esp_fill_random(out, len); }
-    void recordsChanged() override { kit::pairing::saveRecords(); }
+    void recordsChanged() override { sendspin_device::pairing::saveRecords(); }
     void writeRaw(const std::vector<uint8_t>& bytes) { write(bytes); }
     bool failed() const { return failed_; }
 
@@ -139,12 +139,12 @@ void serve(WiFiClient client) {
             memcpy(cfg.staticPrivate, gPrivate, 32);
             memcpy(cfg.staticPublic, gPublic, 32);
             cfg.allowUnpaired = settings.allowUnpaired;
-            memcpy(cfg.pairingPsk, kit::pairing::pairingPsk(), 32);
+            memcpy(cfg.pairingPsk, sendspin_device::pairing::pairingPsk(), 32);
             cfg.hasPairingPsk = true;
-            cfg.records = &kit::pairing::records();
-            if (kit::pairing::codeAvailable()) {  // the static pairing code needs the BOOT button: it opens the pairing window
-                cfg.staticCode = kit::pairing::staticCode();
-                cfg.window = &kit::pairing::window();
+            cfg.records = &sendspin_device::pairing::records();
+            if (sendspin_device::pairing::codeAvailable()) {  // the static pairing code needs the BOOT button: it opens the pairing window
+                cfg.staticCode = sendspin_device::pairing::staticCode();
+                cfg.window = &sendspin_device::pairing::window();
             }
             sp::PlayerConfig pc;
             pc.bufferCapacity = (uint32_t)(gSink->ringBytes() < SpeakerSink::kAnnouncedCapacity ? gSink->ringBytes() : SpeakerSink::kAnnouncedCapacity);
@@ -344,7 +344,7 @@ void start() {
     gSink = new SpeakerSink();
     gSink->setObserver(&gSettingsObserver);
     audio_out::setSource(gSink);
-    store::loadIdentity(gPrivate, gPublic);
+    sendspin_device::loadIdentity(gPrivate, gPublic);
     gClientId = sp::base64UrlEncode(gPublic, 32);
 #if CONFIG_FREERTOS_UNICORE
     xTaskCreate(task, "sendspin", 16384, nullptr, 3, nullptr);

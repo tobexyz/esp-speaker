@@ -5,6 +5,7 @@
 #include <Arduino.h>
 #endif
 
+#include "pairing_page.h"  // esp-sendspin-device: the Pairing card of the System tab and its script
 #include "web_page.h"
 
 static const char kSpeakerNav[] PROGMEM = R"HTML(<button data-t="status" class="on">Status</button><button data-t="audio">Audio</button>)HTML";
@@ -59,4 +60,5 @@ async function status(){try{const s=await jget('/api/status');const a=s.audio;
 jget('/api/settings').then(fill);status();setInterval(status,2000);
 )HTML";
 
-static const kit::PageParts kSpeakerPage = {"ESP Speaker", kSpeakerNav, kSpeakerSections, kSpeakerDeviceCard, kSpeakerScript, true};
+static const kit::PageParts kSpeakerPage = {"ESP Speaker", kSpeakerNav, kSpeakerSections, kSpeakerDeviceCard, kSpeakerScript,
+                                             sendspin_device::pairing_page::kCard, sendspin_device::pairing_page::kScript};

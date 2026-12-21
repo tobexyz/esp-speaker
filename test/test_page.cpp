@@ -25,7 +25,8 @@ std::vector<std::string> linesOf(const std::string& text) {
 // The page as it was before the Pairing card existed: the comparisons below are about the split into parts, not about the card.
 kit::PageParts withoutPairing() {
     kit::PageParts parts = kSpeakerPage;
-    parts.pairing = false;
+    parts.systemCards = nullptr;
+    parts.extraScript = nullptr;
     return parts;
 }
 

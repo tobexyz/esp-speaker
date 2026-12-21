@@ -8,18 +8,20 @@
 #include "sendspin_server.h"
 #include "speaker_page.h"
 #include "state.h"
+#include "pairing_web.h"
 #include "web_core.h"
+#include "web_json.h"
 #include "wifi_manager.h"
 
 namespace web_server {
 
 namespace {
 
-using web_core::authorized;
-using web_core::readBody;
-using web_core::sendError;
-using web_core::sendJson;
-using web_core::server;
+using sendspin_device::web::authorized;
+using sendspin_device::web::readBody;
+using sendspin_device::web::sendError;
+using sendspin_device::web::sendJson;
+using sendspin_device::web::server;
 
 void handleStatus() {
     if (!authorized()) return;
@@ -137,6 +139,7 @@ void handleTone() {
 
 void begin() {
     web_core::begin(kSpeakerPage);
+    sendspin_device::pairing_web::begin([] { sendspin_server::dropConnection(); });  // a pairing was removed or the key renewed: the server has to connect again
     server().on("/api/status", HTTP_GET, handleStatus);
     server().on("/api/settings", HTTP_GET, handleSettingsGet);
     server().on("/api/settings", HTTP_POST, handleSettingsPost);

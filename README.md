@@ -61,8 +61,7 @@ cmake -S . -B build && cmake --build build && ctest --test-dir build --output-on
 The first board is the [YB-ESP32-S3-DAC](https://github.com/yellobyte/YB-ESP32-S3-DAC) (ESP32-S3 with a TLV320DAC3101 stereo DAC, a class-D speaker amplifier and a
 headphone output). Other boards are meant to be supported later; the board is behind a small interface.
 
-The board, the audio output (I2S), the sink with the ring buffer, the event log, the test tone and the volume curve are in [esp-device-kit](https://github.com/tobexyz/esp-device-kit),
-which this firmware shares with [esp-multiroom-server](https://github.com/tobexyz/esp-multiroom-server). The settings store, the Wi-Fi manager (setup portal, best access point, roaming) are there too, and the web server with the shared parts of the page (the speaker has its Status and Audio tabs and its Device card).
+The firmware is built from three libraries (the layers are described in [esp-sendspin-device](https://github.com/tobexyz/esp-sendspin-device)): the protocol is [esp-sendspin-core](https://github.com/tobexyz/esp-sendspin-core); the board, the audio output (I2S), the event log, the test tone and the volume curve are in [esp-device-kit](https://github.com/tobexyz/esp-device-kit); what a Sendspin device needs (its identity, the pairing with its card on the System tab, the sink with the ring buffer) is in [esp-sendspin-device](https://github.com/tobexyz/esp-sendspin-device). The kit and the device layer are shared with [esp-multiroom-server](https://github.com/tobexyz/esp-multiroom-server). The settings store, the Wi-Fi manager (setup portal, best access point, roaming) are there too, and the web server with the shared parts of the page (the speaker has its Status and Audio tabs and its Device card).
 
 Sister project: [esp-musicvisualizer](https://github.com/tobexyz/esp-musicvisualizer), a visualizer for Sendspin on an LED strip.
 
