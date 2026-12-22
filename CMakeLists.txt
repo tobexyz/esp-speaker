@@ -35,7 +35,7 @@ if(NOT ESP_DEVICE_KIT_DIR)
 endif()
 
 set(ESP_SENDSPIN_DEVICE_DIR "" CACHE PATH "A checkout of esp-sendspin-device")
-set(ESP_SENDSPIN_DEVICE_TAG "v0.1.0" CACHE STRING "The commit, branch or tag fetched when there is no checkout (the one platformio.ini has)")
+set(ESP_SENDSPIN_DEVICE_TAG "d329ba8dba1d02ebeda069da22221c2bbaa81463" CACHE STRING "The commit, branch or tag fetched when there is no checkout (the one platformio.ini has)")
 if(NOT ESP_SENDSPIN_DEVICE_DIR AND EXISTS ${CMAKE_SOURCE_DIR}/../esp-sendspin-device/src/pairing_page.h)
   set(ESP_SENDSPIN_DEVICE_DIR ${CMAKE_SOURCE_DIR}/../esp-sendspin-device)
 endif()
